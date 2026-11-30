@@ -14,7 +14,7 @@ export function Page({ dict, locale, personas }: PageProps) {
       <About dict={dict} />
       <Experience dict={dict} locale={locale} />
       <Projects dict={dict} />
-      <Photos dict={dict} />
+      <Photos dict={dict} locale={locale} />
       <Debrief dict={dict} />
       <Contact dict={dict} personas={personas} />
     </>

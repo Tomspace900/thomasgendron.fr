@@ -21,12 +21,12 @@ export const experience: ExperienceEntry[] = [
       en: "Full-stack engineer",
     },
     place: {
-      fr: "Canal+, Issy-les-Moulineaux",
-      en: "Canal+, Issy-les-Moulineaux",
+      fr: "Canal+, Puteaux",
+      en: "Canal+, Puteaux",
     },
     period: { fr: "Depuis 2024", en: "Since 2024" },
     description: {
-      fr: "Stage de fin d'études, puis CDI. Applications internes et B2B avec un trafic important de données éditoriales et techniques. Contexte médiatique exigeant (live, CSA…) et architectures complexes.",
+      fr: "Stage de fin d'études, puis CDI. Applications internes et B2B avec un trafic important de données éditoriales et techniques. Contexte médiatique exigeant (live, ARCOM…) et architectures complexes.",
       en: "Final-year internship, then a permanent role. Internal and B2B applications handling heavy editorial and technical data traffic. A demanding broadcast context (live, regulatory constraints…) and complex architectures.",
     },
   },

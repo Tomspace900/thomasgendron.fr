@@ -1,9 +1,11 @@
+import type { Locale } from "./i18n";
+
 export type Photo = {
   file: string;
   /** Lieux résolus depuis le GPS EXIF des originaux (photos-src/) */
   location: string;
   date?: string;
-  alt: string;
+  alt: Record<Locale, string>;
   /** Couleur d'accent du tirage (bordure/ombre riso, cycle libre) */
   ink: "rose" | "blue" | "sun" | "leaf";
   width: number;
@@ -44,7 +46,10 @@ export const photos: Photo[] = [
     file: "/images/photos/2023-07-28.webp",
     location: "Yosemite, California, USA",
     date: "2023-07-28",
-    alt: "Vallée de Yosemite, Californie",
+    alt: {
+      fr: "Vallée de Yosemite, Californie",
+      en: "Yosemite Valley, California",
+    },
     ink: "rose",
     width: 1600,
     height: 1205,
@@ -53,7 +58,10 @@ export const photos: Photo[] = [
     file: "/images/photos/north-rim.webp",
     location: "North Rim, Grand Canyon, USA",
     date: "2023-08-02",
-    alt: "North Rim du Grand Canyon",
+    alt: {
+      fr: "North Rim du Grand Canyon",
+      en: "North Rim of the Grand Canyon",
+    },
     ink: "blue",
     width: 1600,
     height: 1205,
@@ -62,7 +70,10 @@ export const photos: Photo[] = [
     file: "/images/photos/bryce-canyon-city.webp",
     location: "Bryce Canyon, Utah, USA",
     date: "2023-08-05",
-    alt: "Bryce Canyon",
+    alt: {
+      fr: "Bryce Canyon",
+      en: "Bryce Canyon",
+    },
     ink: "sun",
     width: 1205,
     height: 1600,
@@ -71,7 +82,10 @@ export const photos: Photo[] = [
     file: "/images/photos/arches-astro.webp",
     location: "Arches National Park, Utah, USA",
     date: "2023-08-07",
-    alt: "Ciel étoilé à Arches National Park",
+    alt: {
+      fr: "Ciel étoilé à Arches National Park",
+      en: "Starry night sky in Arches National Park",
+    },
     ink: "leaf",
     width: 1600,
     height: 1205,
@@ -80,7 +94,10 @@ export const photos: Photo[] = [
     file: "/images/photos/monument-valley.webp",
     location: "Monument Valley, USA",
     date: "2023-08-09",
-    alt: "Monument Valley",
+    alt: {
+      fr: "Monument Valley",
+      en: "Monument Valley",
+    },
     ink: "rose",
     width: 1600,
     height: 1205,
@@ -89,7 +106,10 @@ export const photos: Photo[] = [
     file: "/images/photos/antelope.webp",
     location: "Antelope Canyon, Arizona, USA",
     date: "2023-08-11",
-    alt: "Antelope Canyon",
+    alt: {
+      fr: "Antelope Canyon",
+      en: "Antelope Canyon",
+    },
     ink: "blue",
     width: 1205,
     height: 1600,
@@ -98,17 +118,22 @@ export const photos: Photo[] = [
     file: "/images/photos/new-york.webp",
     location: "Manhattan, New York, USA",
     date: "2023-08-22",
-    alt: "Manhattan, New York",
+    alt: {
+      fr: "Manhattan, New York",
+      en: "Manhattan, New York",
+    },
     ink: "sun",
     width: 1205,
     height: 1600,
   },
   {
     file: "/images/photos/unknown.webp",
-    // Aucune donnée GPS dans l'original - seul lieu resté à renseigner
-    location: "[Lieu à fournir]",
+    location: "Brooklyn Bridge, New York, USA",
     date: "2023-08-27",
-    alt: "Photo de voyage, août 2023",
+    alt: {
+      fr: "Pont de Brooklyn de nuit face à Manhattan",
+      en: "Brooklyn Bridge at night facing Manhattan",
+    },
     ink: "leaf",
     width: 1205,
     height: 1600,
@@ -117,7 +142,10 @@ export const photos: Photo[] = [
     file: "/images/photos/2023-10-12.webp",
     location: "Cần Thơ, Mekong Delta, Vietnam",
     date: "2023-10-12",
-    alt: "Cần Thơ, dans le delta du Mékong",
+    alt: {
+      fr: "Cần Thơ, dans le delta du Mékong",
+      en: "Cần Thơ, in the Mekong Delta",
+    },
     ink: "rose",
     width: 1205,
     height: 1600,
@@ -127,7 +155,10 @@ export const photos: Photo[] = [
     // Pas de GPS sur le fichier drone - lieu déduit de la date (même journée)
     location: "Mekong Delta, Vietnam",
     date: "2023-10-12",
-    alt: "Vue aérienne du delta du Mékong",
+    alt: {
+      fr: "Vue aérienne du delta du Mékong",
+      en: "Aerial view of the Mekong Delta",
+    },
     ink: "blue",
     width: 1200,
     height: 1600,
@@ -136,7 +167,10 @@ export const photos: Photo[] = [
     file: "/images/photos/2023-10-18.webp",
     location: "Hà Giang, Vietnam",
     date: "2023-10-18",
-    alt: "Montagnes de la région de Hà Giang",
+    alt: {
+      fr: "Montagnes de la région de Hà Giang",
+      en: "Mountains of the Hà Giang region",
+    },
     ink: "sun",
     width: 1205,
     height: 1600,
@@ -145,7 +179,10 @@ export const photos: Photo[] = [
     file: "/images/photos/2023-10-21.webp",
     location: "Sa Pa, Lào Cai, Vietnam",
     date: "2023-10-21",
-    alt: "Rizières en terrasses autour de Sa Pa",
+    alt: {
+      fr: "Rizières en terrasses autour de Sa Pa",
+      en: "Terraced rice fields around Sa Pa",
+    },
     ink: "leaf",
     width: 1205,
     height: 1600,
@@ -154,7 +191,10 @@ export const photos: Photo[] = [
     file: "/images/photos/2023-10-26.webp",
     location: "Hanoi, Vietnam",
     date: "2023-10-26",
-    alt: "Rue de Hanoï",
+    alt: {
+      fr: "Rue de Hanoï",
+      en: "Street in Hanoi",
+    },
     ink: "rose",
     width: 1205,
     height: 1600,
@@ -163,7 +203,10 @@ export const photos: Photo[] = [
     file: "/images/photos/2024-10-06.webp",
     location: "San Pedro de Atacama, Chile",
     date: "2024-10-06",
-    alt: "Désert d'Atacama, autour de San Pedro",
+    alt: {
+      fr: "Désert d'Atacama, autour de San Pedro",
+      en: "Atacama Desert around San Pedro",
+    },
     ink: "blue",
     width: 1205,
     height: 1600,
@@ -172,7 +215,10 @@ export const photos: Photo[] = [
     file: "/images/photos/2024-10-10.webp",
     location: "Uyuni, Bolivia",
     date: "2024-10-10",
-    alt: "Salar d'Uyuni, Bolivie",
+    alt: {
+      fr: "Salar d'Uyuni, Bolivie",
+      en: "Salar de Uyuni, Bolivia",
+    },
     ink: "sun",
     width: 1205,
     height: 1600,
@@ -181,7 +227,10 @@ export const photos: Photo[] = [
     file: "/images/photos/2024-10-11.webp",
     location: "Sur Lípez, Bolivia",
     date: "2024-10-11",
-    alt: "Lagunes d'altitude du Sud Lípez",
+    alt: {
+      fr: "Lagunes d'altitude du Sud Lípez",
+      en: "High-altitude lagoons of Sur Lípez",
+    },
     ink: "leaf",
     width: 1204,
     height: 1600,
@@ -190,7 +239,10 @@ export const photos: Photo[] = [
     file: "/images/photos/2024-10-17.webp",
     location: "Sucre, Bolivia",
     date: "2024-10-17",
-    alt: "Sucre, Bolivie",
+    alt: {
+      fr: "Sucre, Bolivie",
+      en: "Sucre, Bolivia",
+    },
     ink: "rose",
     width: 1205,
     height: 1600,

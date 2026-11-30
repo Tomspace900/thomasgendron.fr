@@ -13,17 +13,21 @@ const layout =
 
 const base =
   layout +
-  " border-ink transition-transform duration-150 " +
-  "shadow-[5px_5px_0_var(--color-ink)] hover:translate-x-[2px] hover:translate-y-[2px] " +
-  "hover:shadow-[3px_3px_0_var(--color-ink)] active:translate-x-[5px] active:translate-y-[5px] active:shadow-none";
+  " transition-transform duration-150 " +
+  "hover:translate-x-[2px] hover:translate-y-[2px] " +
+  "active:translate-x-[5px] active:translate-y-[5px] active:shadow-none";
+
+const inkFrame =
+  "border-ink shadow-[5px_5px_0_var(--color-ink)] hover:shadow-[3px_3px_0_var(--color-ink)]";
 
 /** Lien inactif : plus d'ombre ni de relief, curseur interdit. */
 const disabledLink = "cursor-not-allowed border-current opacity-40";
 
 const variants: Record<Variant, string> = {
-  ink: "bg-ink text-paper",
-  paper: "bg-paper text-ink",
-  outline: "bg-transparent text-current border-current shadow-[5px_5px_0_currentColor] hover:shadow-[3px_3px_0_currentColor]",
+  ink: `bg-ink text-paper ${inkFrame}`,
+  paper: `bg-paper text-ink ${inkFrame}`,
+  outline:
+    "bg-transparent text-current border-current shadow-[5px_5px_0_currentColor] hover:shadow-[3px_3px_0_currentColor]",
 };
 
 const sizes: Record<Size, string> = {

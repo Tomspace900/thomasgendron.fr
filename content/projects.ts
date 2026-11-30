@@ -6,6 +6,8 @@
 export const PROJECT_SLUGS = [
   "geodoku",
   "phase-diversity",
+  "cooked",
+  "budgette",
   "sesame",
   "revision-droit",
   "tomato",
@@ -47,6 +49,22 @@ export const projects: Project[] = [
     tags: ["React", "Python", "FastAPI"],
     repo: "https://github.com/Tomspace900/phase-diversity-monorepo",
     live: "https://www.phase-diversity.thomasgendron.fr/",
+  },
+  {
+    slug: "cooked",
+    name: "Cooked",
+    year: "2026",
+    kind: "perso",
+    tags: ["React Native", "Convex", "STT / TTS"],
+    // Repo privé - pas de lien public
+  },
+  {
+    slug: "budgette",
+    name: "Budgette",
+    year: "2026",
+    kind: "perso",
+    tags: ["React", "Convex", "Open Banking"],
+    // Repo privé - pas de lien public
   },
   {
     slug: "sesame",

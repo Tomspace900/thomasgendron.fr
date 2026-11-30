@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { SectionHeading } from "../SectionHeading";
 import { Button } from "../ui/button";
-import type { Dictionary } from "@/content/i18n";
+import type { Dictionary, Locale } from "@/content/i18n";
 import { isLandscape } from "@/content/photos";
 import { usePhotoGallery } from "@/lib/hooks/usePhotoGallery";
 import { cn } from "@/lib/cn";
@@ -24,7 +24,13 @@ const TILTS = ["rotate-2", "-rotate-2", "rotate-1", "-rotate-3", "rotate-3"];
  * les paysages s'étalent sur deux colonnes, et au survol le tirage se
  * redresse, grossit et passe au premier plan.
  */
-export function Photos({ dict }: { dict: Dictionary }) {
+export function Photos({
+  dict,
+  locale,
+}: {
+  dict: Dictionary;
+  locale: Locale;
+}) {
   const { visible, expanded, hiddenCount, toggle, anchorRef } =
     usePhotoGallery();
 
@@ -58,7 +64,7 @@ export function Photos({ dict }: { dict: Dictionary }) {
               <div className="size-full overflow-hidden">
                 <Image
                   src={photo.file}
-                  alt={photo.alt}
+                  alt={photo.alt[locale]}
                   width={photo.width}
                   height={photo.height}
                   className="size-full object-cover"

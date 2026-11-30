@@ -4,7 +4,7 @@ import Image from "next/image";
 import { SectionShell } from "../SectionShell";
 import { Button } from "../ui/button";
 import { CameraIcon, MapPinIcon } from "../ui/icons";
-import type { Dictionary } from "@/content/i18n";
+import type { Dictionary, Locale } from "@/content/i18n";
 import { isLandscape } from "@/content/photos";
 import { usePhotoGallery } from "@/lib/hooks/usePhotoGallery";
 import { cn } from "@/lib/cn";
@@ -13,7 +13,13 @@ import { cn } from "@/lib/cn";
  * Mosaïque sobre : paysages sur deux colonnes, coins arrondis, zoom doux
  * au survol, liseré intérieur et légende sur bandeau flouté.
  */
-export function Photos({ dict }: { dict: Dictionary }) {
+export function Photos({
+  dict,
+  locale,
+}: {
+  dict: Dictionary;
+  locale: Locale;
+}) {
   const { visible, expanded, hiddenCount, toggle, anchorRef } =
     usePhotoGallery();
 
@@ -37,7 +43,7 @@ export function Photos({ dict }: { dict: Dictionary }) {
           >
             <Image
               src={photo.file}
-              alt={photo.alt}
+              alt={photo.alt[locale]}
               width={photo.width}
               height={photo.height}
               className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"

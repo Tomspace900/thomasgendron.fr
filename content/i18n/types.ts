@@ -93,6 +93,7 @@ export type Dictionary = {
     catch: string;
     emailButton: string;
     cvButton: string;
+    socialsLabel: string;
     marquee: string;
   };
   footer: {

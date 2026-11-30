@@ -1,13 +1,19 @@
 "use client";
 
 import Image from "next/image";
-import type { Dictionary } from "@/content/i18n";
+import type { Dictionary, Locale } from "@/content/i18n";
 import { isLandscape } from "@/content/photos";
 import { usePhotoGallery } from "@/lib/hooks/usePhotoGallery";
 import { cn } from "@/lib/cn";
 
 /** Collage brut : images collées, paysages sur deux colonnes, zéro fioriture. */
-export function PhotoCollage({ dict }: { dict: Dictionary }) {
+export function PhotoCollage({
+  dict,
+  locale,
+}: {
+  dict: Dictionary;
+  locale: Locale;
+}) {
   // La grille du collage passe à 3 colonnes dès `sm` (640px)
   const { visible, expanded, hiddenCount, toggle, anchorRef } =
     usePhotoGallery("(min-width: 640px)");
@@ -20,7 +26,7 @@ export function PhotoCollage({ dict }: { dict: Dictionary }) {
           <Image
             key={photo.file}
             src={photo.file}
-            alt={`${dict.word.figure} ${i + 1} - ${photo.alt}`}
+            alt={`${dict.word.figure} ${i + 1} - ${photo.alt[locale]}`}
             title={
               photo.date
                 ? `${photo.location} (${photo.date.slice(0, 4)})`

@@ -19,7 +19,7 @@ export function Page({ dict, locale, personas }: PageProps) {
       <InkWipe from="bg-blue" to="bg-sun" />
       <Projects dict={dict} />
       <InkWipe from="bg-sun" to="bg-paper" />
-      <Photos dict={dict} />
+      <Photos dict={dict} locale={locale} />
       <InkWipe from="bg-paper" to="bg-leaf" />
       <Debrief dict={dict} />
       <InkWipe from="bg-leaf" to="bg-ink" />

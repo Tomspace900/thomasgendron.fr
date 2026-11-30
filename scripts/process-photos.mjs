@@ -82,7 +82,7 @@ for (const [i, e] of entries.entries()) {
   console.log(`  {
     file: "/images/photos/${e.slug}.webp",
     location: "[Lieu à fournir]",${e.date ? `\n    date: "${e.date}",` : ""}
-    alt: "[Description à fournir]",
+    alt: { fr: "[Description à fournir]", en: "[Description to provide]" },
     ink: "${INKS[i % INKS.length]}",
     width: ${e.width},
     height: ${e.height},

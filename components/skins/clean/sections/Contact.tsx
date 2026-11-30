@@ -42,13 +42,17 @@ export function Contact({
             <MailIcon size={16} />
             {dict.contact.emailButton}
           </ButtonLink>
-          <ButtonLink disabled>
+          <ButtonLink
+            href={site.cvPath}
+            download="Thomas_Gendron_CV_2026.pdf"
+            variant="outline"
+          >
             <DownloadIcon size={16} />
             {dict.contact.cvButton}
           </ButtonLink>
         </div>
         <nav
-          aria-label="Réseaux sociaux"
+          aria-label={dict.contact.socialsLabel}
           className="mt-8 flex flex-wrap gap-3 text-sm font-medium"
         >
           {personas.map((p) => {

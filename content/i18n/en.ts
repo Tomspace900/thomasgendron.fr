@@ -3,7 +3,7 @@ import type { Dictionary } from "./types";
 export const en = {
   meta: {
     description:
-      "Thomas Gendron - full-stack engineer in Paris. One portfolio, three interfaces: Graphic, Vercel and Word 97.",
+      "Thomas Gendron - full-stack engineer between Paris and Bordeaux. One portfolio, three interfaces: Graphic, Vercel and Word 97.",
   },
   header: {
     skipToContent: "Skip to content",
@@ -29,7 +29,7 @@ export const en = {
   },
   hero: {
     hello: "Hi, I'm",
-    tagline: "Full-stack engineer based in Paris.",
+    tagline: "Full-stack engineer, between Paris and Bordeaux.",
     scroll: "Scroll down",
   },
   personas: {
@@ -68,6 +68,10 @@ export const en = {
         "Daily geographic puzzle: a 3×3 grid of countries to fill by crossing criteria. Self-running grid generation and scheduling algorithms server-side. UI/UX, SEO, monitoring, and the rest.",
       "phase-diversity":
         "Web interface wrapping an existing Python algorithm used by astrophysicists. A research tool to tune optical parameters, visualise the wavefront reconstruction, and follow the tuning of the phase-diversity algorithm.",
+      cooked:
+        "Voice-first mobile cooking copilot: tell it what's in the fridge or on your grocery list, and it suggests recipes while remembering your habits from one meal to the next.",
+      budgette:
+        "Personal app to track every account in one place: bank sync or CSV imports, automatic expense categorisation and projections.",
       tomato:
         "Lost-and-found tracking via QR codes, with account-free instant messaging. Web and mobile.",
       "revision-droit":
@@ -79,9 +83,13 @@ export const en = {
     },
     takeaways: {
       geodoku:
-        "The first side project I pushed this far. A production that runs, dozens of players every day. I'm proud of it.",
+        "The first side project I pushed this far. A production app that runs, around 100 players every day. I'm proud of it.",
       "phase-diversity":
         "Built for my father, an astronomer. It isn't in production, but astrophysicists use it locally for their research.",
+      cooked:
+        "Built to be used with flour on your hands. A real playground around voice interfaces and conversational memory.",
+      budgette:
+        "Born out of spreadsheet fatigue. Learned a lot about bank aggregation and modelling financial flows.",
       tomato:
         "School project, and the jury pushed us to take it to market, offers included. But still too much of a student to see the idea through.",
       "revision-droit":
@@ -119,6 +127,7 @@ export const en = {
     catch: "A question? A project? A CTO role? Or maybe just fancy saying hi?",
     emailButton: "Send me an email",
     cvButton: "Download my resume",
+    socialsLabel: "Social links",
     marquee: "Open to offers",
   },
   footer: {

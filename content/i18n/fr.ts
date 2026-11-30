@@ -3,7 +3,7 @@ import type { Dictionary } from "./types";
 export const fr = {
   meta: {
     description:
-      "Thomas Gendron - ingénieur full-stack à Paris. Un portfolio, trois interfaces : Graphic, Vercel et Word 97.",
+      "Thomas Gendron - ingénieur full-stack entre Paris et Bordeaux. Un portfolio, trois interfaces : Graphic, Vercel et Word 97.",
   },
   header: {
     skipToContent: "Aller au contenu",
@@ -37,7 +37,7 @@ export const fr = {
   },
   hero: {
     hello: "Bonjour, je suis",
-    tagline: "Ingénieur full-stack basé à Paris.",
+    tagline: "Ingénieur full-stack, entre Paris et Bordeaux.",
     scroll: "Faites défiler",
   },
   personas: {
@@ -76,6 +76,10 @@ export const fr = {
         "Puzzle géographique quotidien : une grille de 3×3 pays à remplir en croisant des critères. Algorithmes de génération et planification des grilles autonomes côté serveur. UI/UX, référencement, monitoring, etc.",
       "phase-diversity":
         "Interface web qui enveloppe un algorithme Python existant utilisé par des astrophysiciens. Un outil de recherche pour ajuster des paramètres optiques, visualiser la reconstruction du front d'onde, et suivre le tuning de l'algorithme de diversité de phase.",
+      cooked:
+        "Copilote culinaire vocal sur mobile : on lui dicte ses courses, ce qu'il reste dans le frigo, et il propose des recettes adaptées en gardant la mémoire d'un repas à l'autre.",
+      budgette:
+        "Appli perso pour suivre tous ses comptes au même endroit : synchro bancaire ou imports CSV, catégorisation automatique des dépenses et projections.",
       tomato:
         "Suivi d'objets perdus par QR code avec messagerie instantanée sans compte. Web et mobile.",
       "revision-droit":
@@ -87,9 +91,13 @@ export const fr = {
     },
     takeaways: {
       geodoku:
-        "Mon premier projet perso poussé aussi loin. Une production qui tourne, des dizaines de joueurs chaque jour. J'en suis fier.",
+        "Mon premier projet perso poussé aussi loin. Une production qui tourne, autour de 100 joueurs chaque jour. J'en suis fier.",
       "phase-diversity":
         "Développé pour mon père, astronome. L'outil n'est pas en production mais utilisé localement par les astrophysiciens pour la recherche scientifique.",
+      cooked:
+        "Pensé pour être utilisé les mains dans la farine. Un vrai terrain de jeu autour des interfaces vocales et de la mémoire conversationnelle.",
+      budgette:
+        "Né d'une frustration avec les tableurs. Beaucoup appris sur l'agrégation bancaire et la modélisation de flux financiers.",
       tomato:
         "Projet d'école, le jury nous a poussés à amener le produit sur le marché, propositions à l'appui. Mais encore trop étudiant pour aller au bout de l'idée.",
       "revision-droit":
@@ -128,6 +136,7 @@ export const fr = {
       "Une question ? Un projet ? Un poste de CTO ? Peut-être juste une envie de dire bonjour ?",
     emailButton: "M'écrire un email",
     cvButton: "Télécharger mon CV",
+    socialsLabel: "Réseaux sociaux",
     marquee: "Ouvert aux propositions",
   },
   footer: {

@@ -19,7 +19,8 @@ export function Contact({
   dict: Dictionary;
   personas: PersonaData[];
 }) {
-  const marqueeText = Array(6).fill(dict.contact.marquee).join(" ✳ ") + " ✳ ";
+  const marqueeText =
+    Array(6).fill(dict.contact.marquee).join(" ✳\uFE0E ") + " ✳\uFE0E\u00A0";
 
   return (
     <section id="contact" className="scroll-mt-24 bg-ink pt-24 text-paper md:pt-32">
@@ -44,13 +45,19 @@ export function Contact({
           >
             ✉ {dict.contact.emailButton}
           </ButtonLink>
-          <ButtonLink disabled size="lg" className="text-paper">
+          <ButtonLink
+            href={site.cvPath}
+            download="Thomas_Gendron_CV_2026.pdf"
+            variant="outline"
+            size="lg"
+            className="text-paper"
+          >
             ↓ {dict.contact.cvButton}
           </ButtonLink>
         </div>
 
         <nav
-          aria-label="Réseaux sociaux"
+          aria-label={dict.contact.socialsLabel}
           className="mt-14 flex flex-wrap gap-x-10 gap-y-4 font-mono text-sm"
         >
           {personas.map((p) => (

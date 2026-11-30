@@ -15,7 +15,8 @@ import { site } from "@/content/site";
  * légendes de figures - l'anti-design assumé.
  */
 export function Page({ dict, locale, personas }: PageProps) {
-  const marqueeText = Array(6).fill(dict.contact.marquee).join(" ✳ ") + " ✳ ";
+  const marqueeText =
+    Array(6).fill(dict.contact.marquee).join(" ✳\uFE0E ") + " ✳\uFE0E\u00A0";
 
   return (
     <div className="px-2 pt-20 pb-12 sm:px-6 sm:pt-24">
@@ -109,7 +110,7 @@ export function Page({ dict, locale, personas }: PageProps) {
         {/* --- Photos : collage brut, images collées, tailles libres --- */}
         <section>
           <DocHeading id="photos" number={dict.photos.number} title={dict.photos.title} />
-          <PhotoCollage dict={dict} />
+          <PhotoCollage dict={dict} locale={locale} />
         </section>
 
         {/* --- Le mot de la fin, écrit d'après la visite --- */}
@@ -133,12 +134,13 @@ export function Page({ dict, locale, personas }: PageProps) {
               </a>
             </li>
             <li className="mb-1">
-              <span
-                aria-disabled="true"
-                className="cursor-not-allowed text-[#808080]"
+              <a
+                href={site.cvPath}
+                download="Thomas_Gendron_CV_2026.pdf"
+                className="word-link"
               >
                 {dict.contact.cvButton}
-              </span>{" "}
+              </a>{" "}
               <span className="text-[13px] italic">(.pdf, 1 page)</span>
             </li>
             {personas.map((p) => (
