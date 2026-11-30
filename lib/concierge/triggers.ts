@@ -190,17 +190,44 @@ export function selectTrigger(
 }
 
 /** Les signaux affichés derrière le « ? » - la preuve que rien n'est scripté. */
-export function explain(event: ConciergeEvent): string[] {
+export function explain(
+  event: ConciergeEvent,
+  locale: "fr" | "en" = "fr",
+): string[] {
   const v = event.snapshot;
-  const why = [
-    `déclencheur: ${event.trigger}`,
-    `provenance: ${v.source}`,
-    `${String(v.hour).padStart(2, "0")}h locale${v.isWeekend ? " · week-end" : ""}`,
-    `section: ${v.section}`,
-    `style: ${v.theme} (${Math.round(v.themeSeconds)}s)`,
-  ];
-  if (v.dwellSeconds >= 5) why.push(`lecture: ${Math.round(v.dwellSeconds)}s`);
-  if (v.visitCount > 1) why.push(`visite nº${v.visitCount}`);
-  if (v.themeSwitches > 0) why.push(`changements de style: ${v.themeSwitches}`);
+  const fr = locale === "fr";
+  const hour = String(v.hour).padStart(2, "0");
+  const why = fr
+    ? [
+        `déclencheur: ${event.trigger}`,
+        `provenance: ${v.source}`,
+        `${hour}h locale${v.isWeekend ? " · week-end" : ""}`,
+        `section: ${v.section}`,
+        `style: ${v.theme} (${Math.round(v.themeSeconds)}s)`,
+      ]
+    : [
+        `trigger: ${event.trigger}`,
+        `source: ${v.source}`,
+        `${hour}:00 local${v.isWeekend ? " · weekend" : ""}`,
+        `section: ${v.section}`,
+        `style: ${v.theme} (${Math.round(v.themeSeconds)}s)`,
+      ];
+  if (v.dwellSeconds >= 5) {
+    why.push(
+      fr
+        ? `lecture: ${Math.round(v.dwellSeconds)}s`
+        : `reading: ${Math.round(v.dwellSeconds)}s`,
+    );
+  }
+  if (v.visitCount > 1) {
+    why.push(fr ? `visite nº${v.visitCount}` : `visit #${v.visitCount}`);
+  }
+  if (v.themeSwitches > 0) {
+    why.push(
+      fr
+        ? `changements de style: ${v.themeSwitches}`
+        : `style switches: ${v.themeSwitches}`,
+    );
+  }
   return why;
 }

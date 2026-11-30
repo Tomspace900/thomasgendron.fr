@@ -107,12 +107,23 @@ export function ConciergeProvider({
   locale: Locale;
   children: ReactNode;
 }) {
-  const [message, setMessage] = useState<ConciergeMessage | null>(null);
+  const [message, setMessage] = useState<
+    (ConciergeMessage & { locale: Locale }) | null
+  >(null);
   const [muted, setMuted] = useState(false);
-  const [debrief, setDebrief] = useState<ConciergeValue["debrief"]>({
+  const [debrief, setDebrief] = useState<
+    ConciergeValue["debrief"] & { locale: Locale }
+  >({
     text: "",
     status: "idle",
+    locale,
   });
+
+  const activeMessage = message?.locale === locale ? message : null;
+  const activeDebrief: ConciergeValue["debrief"] =
+    debrief.locale === locale
+      ? { text: debrief.text, status: debrief.status }
+      : { text: "", status: "idle" };
 
   // Tout l'état d'observation vit dans des refs : il change en permanence
   // sans qu'aucun rendu n'en dépende.
@@ -166,7 +177,6 @@ export function ConciergeProvider({
       visitCount: readAndBumpVisitCount(),
       device: detectDevice(),
       theme: document.documentElement.dataset.skin ?? "riso",
-      locale,
     };
 
     try {
@@ -264,6 +274,14 @@ export function ConciergeProvider({
       document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("click", onClick, true);
     };
+  }, []);
+
+  // Changement de langue : on met à jour la locale et on vide le cache de
+  // répliques pré-écrites pour ne jamais servir l'ancienne langue.
+  useEffect(() => {
+    engine.current.snapshot.locale = locale;
+    prefetched.current.clear();
+    prefetching.current.clear();
   }, [locale]);
 
   const snapshot = useCallback((): VisitSnapshot => {
@@ -308,7 +326,9 @@ export function ConciergeProvider({
         });
         if (res.ok) {
           const data = (await res.json()) as { text: string };
-          if (data.text) prefetched.current.set(trigger, data.text);
+          if (data.text && engine.current.snapshot.locale === locale) {
+            prefetched.current.set(trigger, data.text);
+          }
         }
       } catch {
         /* le pack écrit prendra le relais */
@@ -322,7 +342,7 @@ export function ConciergeProvider({
   /** Une réplique : le serveur écrit, le pack local prend le relais s'il se tait. */
   const speak = useCallback(
     async (event: ConciergeEvent) => {
-      const why = explain(event);
+      const why = explain(event, locale);
 
       // Déjà écrite pendant qu'on regardait ailleurs : elle tombe tout de suite.
       let text = prefetched.current.get(event.trigger) ?? "";
@@ -353,6 +373,7 @@ export function ConciergeProvider({
         text,
         why,
         offline,
+        locale,
       });
     },
     [locale],
@@ -395,9 +416,11 @@ export function ConciergeProvider({
   // l'arrivée pour qu'elle soit prête à la fin du silence initial.
   useEffect(() => {
     const id = setTimeout(() => {
-      void prefetch(
-        engine.current.snapshot.visitCount > 1 ? "returning" : "arrival",
-      );
+      const initial =
+        engine.current.snapshot.visitCount > 1 ? "returning" : "arrival";
+      if (!engine.current.fired.includes(initial)) {
+        void prefetch(initial);
+      }
     }, 600);
     return () => clearTimeout(id);
   }, [prefetch]);
@@ -410,8 +433,8 @@ export function ConciergeProvider({
   }, [message]);
 
   const requestDebrief = useCallback(() => {
-    if (debrief.status !== "idle") return;
-    setDebrief({ text: "", status: "loading" });
+    if (activeDebrief.status !== "idle") return;
+    setDebrief({ text: "", status: "loading", locale });
     const event: ConciergeEvent = {
       trigger: "arrival",
       snapshot: snapshot(),
@@ -432,9 +455,11 @@ export function ConciergeProvider({
       if (!text) {
         text = fallbackDebrief(event.snapshot, locale === "en" ? "en" : "fr");
       }
-      setDebrief({ text, status: "done" });
+      setDebrief((prev) =>
+        prev.locale === locale ? { text, status: "done", locale } : prev,
+      );
     })();
-  }, [debrief.status, locale, snapshot]);
+  }, [activeDebrief.status, locale, snapshot]);
 
   const mute = useCallback(() => {
     engine.current.muted = true;
@@ -460,12 +485,12 @@ export function ConciergeProvider({
   return (
     <ConciergeContext.Provider
       value={{
-        message,
+        message: activeMessage,
         dismiss: () => setMessage(null),
         muted,
         mute,
         unmute,
-        debrief,
+        debrief: activeDebrief,
         requestDebrief,
         snapshot,
       }}
