@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Archivo, Geist, Geist_Mono, Space_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { skins } from "@/components/skins";
 import { SkinTransitionProvider } from "@/components/skins/SkinTransition";
@@ -38,6 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { dict } = await getDictionary();
   return {
     metadataBase: new URL(site.url),
+    alternates: { canonical: "/" },
     title: site.name,
     description: dict.meta.description,
     openGraph: {
@@ -72,6 +74,7 @@ export default async function RootLayout({
             <S.Chrome dict={dict} />
           </ConciergeProvider>
         </SkinTransitionProvider>
+        {process.env.NODE_ENV === "production" && <Analytics />}
       </body>
     </html>
   );
