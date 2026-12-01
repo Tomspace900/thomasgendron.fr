@@ -20,7 +20,7 @@ Copier `.env.example` vers `.env.local` :
 
 - `GEMINI_API_KEY` - clé Gemini pour le Concierge (`app/api/concierge/route.ts`).
   Jamais côté client. Sans clé, le site sert le pack de répliques écrit à la main.
-- `GEMINI_MODEL` (optionnel) - défaut `gemini-3.1-flash-lite`.
+- `GEMINI_MODEL` (optionnel) - défaut `gemini-3.5-flash-lite` (compatible aussi avec `gemini-3.8-flash` ou `gemini-4-hydrogen`).
 
 Rate-limiting : fenêtre glissante en mémoire par IP dans `lib/rate-limit.ts`
 (best-effort sur serverless).

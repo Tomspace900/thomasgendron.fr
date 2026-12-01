@@ -117,6 +117,17 @@ function sanitize(raw: string, maxChars: number): string {
   return `${clipped.slice(0, lastSpace > 0 ? lastSpace : maxChars).trim()}…`;
 }
 
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+
+/**
+ * Les modèles Flash-Lite et 3.6 acceptent `MINIMAL` (latence minimale) ;
+ * Gemini 3.8 Flash et la famille Gemini 4 démarrent à `LOW` et consomment
+ * leurs tokens de réflexion sur le même plafond `maxOutputTokens`.
+ */
+function supportsMinimalThinking(model: string): boolean {
+  return /^gemini-3\.(1|5|6)|^gemini-3-flash/.test(model);
+}
+
 async function generate(
   apiKey: string,
   event: ConciergeEvent,
@@ -127,9 +138,12 @@ async function generate(
     ? fallbackDebrief(event.snapshot, lang === "en" ? "en" : "fr")
     : fallbackFor(event, lang === "en" ? "en" : "fr");
 
+  const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
+  const minimal = supportsMinimalThinking(model);
+
   const ai = new GoogleGenAI({ apiKey });
   const request = {
-    model: process.env.GEMINI_MODEL ?? "gemini-3.1-flash-lite",
+    model,
     contents: (isDebrief
       ? [
           describeVisit(event.snapshot, lang),
@@ -151,11 +165,19 @@ async function generate(
       ]
         .filter(Boolean)
         .join("\n\n"),
-      maxOutputTokens: isDebrief ? 400 : 100,
+      maxOutputTokens: minimal
+        ? isDebrief
+          ? 450
+          : 150
+        : isDebrief
+          ? 700
+          : 350,
       temperature: 1,
       // Latence avant profondeur : la réplique doit tomber tant que le
       // moment est vrai.
-      thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+      thinkingConfig: {
+        thinkingLevel: minimal ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW,
+      },
     },
   };
 
