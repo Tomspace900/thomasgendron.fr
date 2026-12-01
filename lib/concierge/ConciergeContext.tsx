@@ -7,6 +7,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { Locale } from "@/content/i18n";
@@ -79,6 +80,33 @@ const MESSAGE_LIFETIME_MS = 14_000;
 const TICK_MS = 2_000;
 const IDLE_AFTER_MS = 60_000;
 
+const muteListeners = new Set<() => void>();
+
+function subscribeMute(onChange: () => void) {
+  muteListeners.add(onChange);
+  return () => {
+    muteListeners.delete(onChange);
+  };
+}
+
+function readMuted(): boolean {
+  try {
+    return sessionStorage.getItem(MUTE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeMuted(next: boolean) {
+  try {
+    if (next) sessionStorage.setItem(MUTE_KEY, "1");
+    else sessionStorage.removeItem(MUTE_KEY);
+  } catch {
+    /* stockage bloqué */
+  }
+  for (const listener of muteListeners) listener();
+}
+
 type ConciergeValue = {
   message: ConciergeMessage | null;
   dismiss: () => void;
@@ -110,7 +138,7 @@ export function ConciergeProvider({
   const [message, setMessage] = useState<
     (ConciergeMessage & { locale: Locale }) | null
   >(null);
-  const [muted, setMuted] = useState(false);
+  const muted = useSyncExternalStore(subscribeMute, readMuted, () => false);
   const [debrief, setDebrief] = useState<
     ConciergeValue["debrief"] & { locale: Locale }
   >({
@@ -179,14 +207,7 @@ export function ConciergeProvider({
       theme: document.documentElement.dataset.skin ?? "riso",
     };
 
-    try {
-      // On n'alimente que la ref : le moteur est seul à consulter cette
-      // valeur au démarrage, et un setState ici déclencherait une cascade
-      // de rendus pour rien.
-      state.muted = sessionStorage.getItem(MUTE_KEY) === "1";
-    } catch {
-      /* stockage bloqué : on reste bavard */
-    }
+    state.muted = readMuted();
 
     // Section courante : la dernière entrée dans le viewport
     const observer = new IntersectionObserver(
@@ -463,23 +484,13 @@ export function ConciergeProvider({
 
   const mute = useCallback(() => {
     engine.current.muted = true;
-    setMuted(true);
     setMessage(null);
-    try {
-      sessionStorage.setItem(MUTE_KEY, "1");
-    } catch {
-      /* tant pis */
-    }
+    writeMuted(true);
   }, []);
 
   const unmute = useCallback(() => {
     engine.current.muted = false;
-    setMuted(false);
-    try {
-      sessionStorage.removeItem(MUTE_KEY);
-    } catch {
-      /* tant pis */
-    }
+    writeMuted(false);
   }, []);
 
   return (
