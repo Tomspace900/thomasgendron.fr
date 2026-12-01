@@ -24,18 +24,22 @@ export function Concierge({ dict }: { dict: Dictionary }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-auto w-full max-w-sm rounded-xl border border-c-border bg-c-bg/90 p-4 shadow-lg backdrop-blur-md"
+            className="pointer-events-auto w-full max-w-sm rounded-xl border border-c-border bg-c-bg/95 p-4 shadow-lg backdrop-blur-md"
           >
             <p className="text-sm leading-6">{message.text}</p>
 
             {showWhy && (
-              <ul className="mt-3 space-y-0.5 border-t border-c-border pt-2 font-geist-m text-[11px] text-c-muted">
-                <li className="font-medium">{dict.concierge.whyTitle}</li>
-                {message.why.map((w) => (
-                  <li key={w}>{w}</li>
-                ))}
-                {message.offline && <li>{dict.concierge.offline}</li>}
-              </ul>
+              <div className="mt-3 border-t border-c-border pt-2.5 font-geist-m text-[11px] text-c-muted">
+                <p className="mb-1.5 font-medium text-c-fg/80">
+                  {dict.concierge.whyTitle}
+                </p>
+                <ul className="flex flex-wrap gap-x-3 gap-y-1">
+                  {message.why.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                  {message.offline && <li>{dict.concierge.offline}</li>}
+                </ul>
+              </div>
             )}
 
             <div className="mt-3 flex items-center justify-between gap-3 text-xs text-c-muted">

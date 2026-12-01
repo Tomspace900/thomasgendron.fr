@@ -19,8 +19,8 @@ export function Page({ dict, locale, personas }: PageProps) {
     Array(6).fill(dict.contact.marquee).join(" ✳\uFE0E ") + " ✳\uFE0E\u00A0";
 
   return (
-    <div className="px-2 pt-20 pb-12 sm:px-6 sm:pt-24">
-      <div className="mx-auto max-w-[820px] border border-black/30 bg-white px-7 py-10 text-[15px] leading-relaxed shadow-[3px_3px_8px_rgba(0,0,0,0.45)] sm:px-16 sm:py-14">
+    <div className="overflow-x-clip px-2 pt-20 pb-12 sm:px-6 sm:pt-24">
+      <div className="mx-auto max-w-[820px] border border-black/30 bg-white px-5 py-10 text-[15px] leading-relaxed shadow-[3px_3px_8px_rgba(0,0,0,0.45)] sm:px-16 sm:py-14">
         {/* --- En-tête du document --- */}
         <section id="top" className="text-center">
           <p className="mb-2">{dict.hero.hello}</p>
@@ -68,33 +68,35 @@ export function Page({ dict, locale, personas }: PageProps) {
             number={dict.experience.number}
             title={dict.experience.title}
           />
-          <table className="w-full border-collapse text-[14px]">
-            <tbody>
-              {experience.map((entry) => (
-                <Fragment key={entry.slug}>
-                  <tr>
-                    <td className="border border-black px-2 py-1.5 align-top font-bold whitespace-nowrap">
-                      {entry.period[locale]}
-                    </td>
-                    <td className="border border-black px-2 py-1.5 align-top">
-                      {entry.title[locale]}
-                    </td>
-                    <td className="border border-black px-2 py-1.5 align-top italic">
-                      {entry.place[locale]}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td
-                      colSpan={3}
-                      className="border border-black px-2 py-1.5 text-[13px]"
-                    >
-                      {entry.description[locale]}
-                    </td>
-                  </tr>
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-[14px]">
+              <tbody>
+                {experience.map((entry) => (
+                  <Fragment key={entry.slug}>
+                    <tr>
+                      <td className="border border-black px-2 py-1.5 align-top font-bold sm:whitespace-nowrap">
+                        {entry.period[locale]}
+                      </td>
+                      <td className="border border-black px-2 py-1.5 align-top">
+                        {entry.title[locale]}
+                      </td>
+                      <td className="border border-black px-2 py-1.5 align-top italic">
+                        {entry.place[locale]}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td
+                        colSpan={3}
+                        className="border border-black px-2 py-1.5 text-[13px]"
+                      >
+                        {entry.description[locale]}
+                      </td>
+                    </tr>
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
 
         {/* --- Projets --- */}
