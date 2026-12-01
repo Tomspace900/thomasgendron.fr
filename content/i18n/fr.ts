@@ -2,6 +2,7 @@ import type { Dictionary } from "./types";
 
 export const fr = {
   meta: {
+    title: "Thomas Gendron - Ingénieur full-stack",
     description:
       "Thomas Gendron - ingénieur full-stack entre Paris et Bordeaux. Un portfolio, trois interfaces : Graphic, Vercel et Word 97.",
   },

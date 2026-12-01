@@ -15,7 +15,10 @@ export function Debrief({ dict }: { dict: Dictionary }) {
         {debrief.status === "done" ? (
           <p className="text-justify">{debrief.text}</p>
         ) : (
-          <p className="animate-pulse font-[Arial,Helvetica,sans-serif] text-[13px]">
+          <p
+            data-nosnippet
+            className="animate-pulse font-[Arial,Helvetica,sans-serif] text-[13px]"
+          >
             {dict.debrief.loading}
           </p>
         )}

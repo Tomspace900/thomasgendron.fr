@@ -34,6 +34,11 @@ export function PhotoCollage({
             }
             width={photo.width}
             height={photo.height}
+            sizes={
+              isLandscape(photo) || (spanLast && i === visible.length - 1)
+                ? "(min-width: 640px) 66vw, 100vw"
+                : "(min-width: 640px) 33vw, 50vw"
+            }
             className={cn(
               "size-full border border-black object-cover",
               (isLandscape(photo) || (spanLast && i === visible.length - 1)) &&

@@ -2,6 +2,7 @@ import type { Dictionary } from "./types";
 
 export const en = {
   meta: {
+    title: "Thomas Gendron - Full-stack engineer",
     description:
       "Thomas Gendron - full-stack engineer between Paris and Bordeaux. One portfolio, three interfaces: Graphic, Vercel and Word 97.",
   },

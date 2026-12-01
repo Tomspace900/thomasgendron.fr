@@ -35,7 +35,7 @@ export function Hero({ dict }: { dict: Dictionary }) {
               layers={["text-blue", "text-sun"]}
               drift={8}
               className="block"
-            />
+            />{" "}
             <MisregisterTitle
               text="Gendron"
               as="span"

@@ -21,7 +21,7 @@ export function Debrief({ dict }: { dict: Dictionary }) {
         {debrief.status === "done" ? (
           <p className="leading-7">{debrief.text}</p>
         ) : (
-          <p className="animate-pulse text-sm text-c-muted">
+          <p data-nosnippet className="animate-pulse text-sm text-c-muted">
             {dict.debrief.loading}
           </p>
         )}

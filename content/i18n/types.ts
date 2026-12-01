@@ -8,6 +8,7 @@ import type { Skin } from "../../components/skins/meta";
  */
 export type Dictionary = {
   meta: {
+    title: string;
     description: string;
   };
   header: {

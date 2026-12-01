@@ -36,20 +36,58 @@ const geistMono = Geist_Mono({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { dict } = await getDictionary();
+  const { locale, dict } = await getDictionary();
   return {
     metadataBase: new URL(site.url),
     alternates: { canonical: "/" },
-    title: site.name,
+    title: dict.meta.title,
     description: dict.meta.description,
     openGraph: {
-      title: site.name,
+      siteName: site.name,
+      title: dict.meta.title,
       description: dict.meta.description,
       url: site.url,
+      locale: locale === "fr" ? "fr_FR" : "en_US",
       type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: dict.meta.title,
+      description: dict.meta.description,
     },
   };
 }
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": `${site.url}/#person`,
+      name: site.name,
+      url: site.url,
+      jobTitle: "Ingénieur full-stack",
+      worksFor: { "@type": "Organization", name: "Canal+" },
+      alumniOf: { "@type": "CollegeOrUniversity", name: "EFREI Paris" },
+      sameAs: Object.values(site.links),
+      knowsAbout: [
+        "TypeScript",
+        "React",
+        "Next.js",
+        "Node.js",
+        "NestJS",
+        "Python",
+      ],
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${site.url}/#website`,
+      url: site.url,
+      name: site.name,
+      author: { "@id": `${site.url}/#person` },
+    },
+  ],
+};
 
 export default async function RootLayout({
   children,
@@ -67,6 +105,12 @@ export default async function RootLayout({
       className={`${archivo.variable} ${spaceMono.variable} ${geist.variable} ${geistMono.variable} antialiased`}
     >
       <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
         <SkinTransitionProvider skin={skin} wordWaitLabel={dict.word.switching}>
           <ConciergeProvider locale={locale}>
             <S.Header dict={dict} locale={locale} skin={skin} />

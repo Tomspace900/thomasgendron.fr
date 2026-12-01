@@ -69,6 +69,11 @@ export function Photos({
                   alt={photo.alt[locale]}
                   width={photo.width}
                   height={photo.height}
+                  sizes={
+                    isLandscape(photo) || (spanLast && i === visible.length - 1)
+                      ? "(min-width: 1024px) 66vw, 100vw"
+                      : "(min-width: 1024px) 33vw, 50vw"
+                  }
                   className="size-full object-cover"
                 />
               </div>

@@ -32,7 +32,10 @@ export function Debrief({ dict }: { dict: Dictionary }) {
               {debrief.text}
             </p>
           ) : (
-            <p className="animate-pulse font-mono text-sm uppercase opacity-60">
+            <p
+              data-nosnippet
+              className="animate-pulse font-mono text-sm uppercase opacity-60"
+            >
               {dict.debrief.loading}
             </p>
           )}

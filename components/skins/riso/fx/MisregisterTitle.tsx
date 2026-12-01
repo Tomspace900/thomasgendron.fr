@@ -77,20 +77,28 @@ export function MisregisterTitle({
 
   return (
     <Tag className={cn("display-title relative", className)}>
+      {/* Les deux calques décalés passent par ::before + attr(data-text) pour
+          ne jamais tripler le texte des titres dans le DOM crawlable. */}
       <motion.span
         aria-hidden
-        className={cn("absolute inset-0 select-none", blendClass, layers[0])}
+        data-text={text}
+        className={cn(
+          "pointer-events-none absolute inset-0 select-none before:content-[attr(data-text)]",
+          blendClass,
+          layers[0],
+        )}
         style={reduceMotion ? staticOffsets[0] : { x: x1, y: y1 }}
-      >
-        {text}
-      </motion.span>
+      />
       <motion.span
         aria-hidden
-        className={cn("absolute inset-0 select-none", blendClass, layers[1])}
+        data-text={text}
+        className={cn(
+          "pointer-events-none absolute inset-0 select-none before:content-[attr(data-text)]",
+          blendClass,
+          layers[1],
+        )}
         style={reduceMotion ? staticOffsets[1] : { x: x2, y: y2 }}
-      >
-        {text}
-      </motion.span>
+      />
       <span ref={ref} className="relative">
         {text}
       </span>
