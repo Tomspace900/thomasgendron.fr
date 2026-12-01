@@ -21,24 +21,26 @@ export function SectionHeading({
 }: Props) {
   return (
     <div className={cn("mb-12 md:mb-16", className)}>
-      <a href={`#${id}`} className="group block w-fit">
-        <p className="mb-3 font-mono text-sm font-bold tracking-widest uppercase opacity-80">
-          {number} -
+      <p className="mb-3 font-mono text-sm font-bold tracking-widest uppercase opacity-80">
+        {number} -
+      </p>
+      <h2 className="display-title text-[clamp(2rem,7vw,6.5rem)] text-balance">
+        <a href={`#${id}`} className="group inline-flex items-baseline gap-3">
+          <MisregisterTitle
+            as="span"
+            text={title}
+            layers={layers}
+            blend={blend}
+            drift={5}
+          />
           <span
             aria-hidden
-            className="ml-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+            className="font-mono text-lg opacity-0 transition-opacity group-hover:opacity-60 group-focus-visible:opacity-60 md:text-3xl"
           >
             #
           </span>
-        </p>
-        <MisregisterTitle
-          text={title}
-          layers={layers}
-          blend={blend}
-          drift={5}
-          className="text-[clamp(2rem,7vw,6.5rem)] text-balance"
-        />
-      </a>
+        </a>
+      </h2>
     </div>
   );
 }
