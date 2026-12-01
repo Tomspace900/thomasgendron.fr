@@ -15,7 +15,7 @@ export function PhotoCollage({
   locale: Locale;
 }) {
   // La grille du collage passe à 3 colonnes dès `sm` (640px)
-  const { visible, expanded, hiddenCount, toggle, anchorRef } =
+  const { visible, expanded, hiddenCount, spanLast, toggle, anchorRef } =
     usePhotoGallery("(min-width: 640px)");
 
   return (
@@ -36,7 +36,8 @@ export function PhotoCollage({
             height={photo.height}
             className={cn(
               "size-full border border-black object-cover",
-              isLandscape(photo) && "col-span-2",
+              (isLandscape(photo) || (spanLast && i === visible.length - 1)) &&
+                "col-span-2",
             )}
           />
         ))}

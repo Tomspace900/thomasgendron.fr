@@ -20,7 +20,7 @@ export function Photos({
   dict: Dictionary;
   locale: Locale;
 }) {
-  const { visible, expanded, hiddenCount, toggle, anchorRef } =
+  const { visible, expanded, hiddenCount, spanLast, toggle, anchorRef } =
     usePhotoGallery();
 
   return (
@@ -33,12 +33,13 @@ export function Photos({
       {/* Hauteur de rangée fixe : paysages et portraits d'une même rangée
           font exactement la même hauteur, object-cover recadre. */}
       <div className="grid auto-rows-[210px] grid-flow-dense grid-cols-2 gap-4 sm:auto-rows-[260px] lg:auto-rows-[300px] lg:grid-cols-3">
-        {visible.map((photo) => (
+        {visible.map((photo, i) => (
           <figure
             key={photo.file}
             className={cn(
               "group relative overflow-hidden rounded-xl",
-              isLandscape(photo) && "col-span-2",
+              (isLandscape(photo) || (spanLast && i === visible.length - 1)) &&
+                "col-span-2",
             )}
           >
             <Image

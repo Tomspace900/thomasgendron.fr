@@ -72,6 +72,12 @@ export function usePhotoGallery(threeColQuery = "(min-width: 1024px)") {
 
   const visible = expanded ? ordered : ordered.slice(0, INITIAL_COUNT[cols]);
   const hiddenCount = ordered.length - INITIAL_COUNT[cols];
+  // Sur 2 colonnes, un nombre impair de portraits laisse la dernière photo
+  // seule sur sa rangée : on l'étire sur 2 colonnes pour fermer la grille.
+  const spanLast =
+    expanded &&
+    cols === 2 &&
+    ordered.filter((p) => !isLandscape(p)).length % 2 === 1;
 
-  return { visible, expanded, hiddenCount, toggle, anchorRef };
+  return { visible, expanded, hiddenCount, spanLast, toggle, anchorRef };
 }

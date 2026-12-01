@@ -31,7 +31,7 @@ export function Photos({
   dict: Dictionary;
   locale: Locale;
 }) {
-  const { visible, expanded, hiddenCount, toggle, anchorRef } =
+  const { visible, expanded, hiddenCount, spanLast, toggle, anchorRef } =
     usePhotoGallery();
 
   return (
@@ -56,7 +56,9 @@ export function Photos({
               className={cn(
                 "group relative border-3 border-ink transition-transform duration-300 ease-out",
                 "hover:z-10 hover:rotate-0 hover:scale-105",
-                isLandscape(photo) && "col-span-2",
+                (isLandscape(photo) ||
+                  (spanLast && i === visible.length - 1)) &&
+                  "col-span-2",
                 INK_SHADOW[photo.ink],
                 TILTS[i % TILTS.length],
               )}
