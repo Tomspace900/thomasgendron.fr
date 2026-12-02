@@ -3,3 +3,6 @@
 
 This version has breaking changes - APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
+
+## Règles éditoriales
+- **INTERDICTION STRICTE du tiret cadratin (`—`, U+2014)** dans toute l'application (textes FR/EN, légendes, `alt`, `aria-label`, commentaires, UI). Utiliser une virgule, deux-points, des parenthèses ou un tiret simple `-` à la place.
