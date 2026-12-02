@@ -270,12 +270,12 @@ body {
 }
 
 [data-skin="markdown"] ::selection {
-  background: #1c1b18;
+  background: #00875a;
   color: #faf9f6;
 }
 
 [data-skin="markdown"] :focus-visible {
-  outline: 2px solid #1d4ed8;
+  outline: 2px solid #00875a;
   outline-offset: 2px;
 }
 

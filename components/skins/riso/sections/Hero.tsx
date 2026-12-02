@@ -23,12 +23,12 @@ export function Hero({ dict }: { dict: Dictionary }) {
         rotate={14}
       />
 
-      <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-10 lg:grid-cols-[1fr_1.12fr] lg:gap-12">
+      <div className="relative z-10 mx-auto grid w-full max-w-[1440px] items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(440px,520px)] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_minmax(500px,560px)]">
         <div>
           <p className="mb-4 font-mono text-sm font-bold tracking-widest uppercase md:text-base">
             {dict.hero.hello}
           </p>
-          <h1 className="display-title text-[clamp(2.4rem,11.5vw,10.5rem)] lg:text-[clamp(3rem,7.5vw,8rem)]">
+          <h1 className="display-title text-[clamp(2.4rem,11.5vw,10.5rem)] lg:text-[clamp(2.8rem,6.2vw,7rem)]">
             <MisregisterTitle
               text="Thomas"
               as="span"
@@ -50,7 +50,7 @@ export function Hero({ dict }: { dict: Dictionary }) {
         </div>
 
         {/* L'unique encart : pourquoi quatre styles, et la frise chronologique */}
-        <div className="w-full max-w-[540px] justify-self-center lg:justify-self-end">
+        <div className="w-full max-w-[560px] justify-self-center lg:justify-self-end">
           <StylePress dict={dict} />
         </div>
       </div>

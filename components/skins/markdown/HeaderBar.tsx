@@ -49,7 +49,7 @@ export function HeaderBar({
         <div className="flex items-center gap-3">
           <a
             href="#top"
-            className="font-semibold text-[#1c1b18] transition-colors hover:text-[#1d4ed8]"
+            className="font-semibold text-[#1c1b18] transition-colors hover:text-[#00875a]"
           >
             {dict.markdown.fileName}
           </a>
@@ -105,7 +105,7 @@ export function HeaderBar({
             href="/llms.txt"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden text-[11px] text-[#55524b] underline decoration-[#c9c3b6] underline-offset-3 transition-colors hover:text-[#1d4ed8] hover:decoration-[#1d4ed8] sm:inline"
+            className="hidden text-[11px] text-[#55524b] underline decoration-[#c9c3b6] underline-offset-3 transition-colors hover:text-[#00875a] hover:decoration-[#00875a] sm:inline"
           >
             /llms.txt ↗
           </a>

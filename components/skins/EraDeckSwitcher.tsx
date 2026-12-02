@@ -16,10 +16,10 @@ type EraDeckSwitcherProps = {
 
 /** Dimensions singulières par époque (A4 vertical, affiche, carte bancaire, fichier à onglet). */
 const CARD_SIZE: Record<Skin, string> = {
-  word: "h-[222px] w-[176px] sm:h-[204px] sm:w-[162px]",
-  riso: "h-[204px] w-[216px] sm:h-[172px] sm:w-[244px]",
-  clean: "h-[164px] w-[252px] sm:h-[166px] sm:w-[268px]",
-  markdown: "h-[208px] w-[220px] sm:h-[190px] sm:w-[240px]",
+  word: "h-[222px] w-[176px] sm:h-[214px] sm:w-[170px] xl:h-[234px] xl:w-[186px]",
+  riso: "h-[204px] w-[216px] sm:h-[180px] sm:w-[254px] xl:h-[196px] xl:w-[276px]",
+  clean: "h-[164px] w-[252px] sm:h-[172px] sm:w-[276px] xl:h-[186px] xl:w-[298px]",
+  markdown: "h-[208px] w-[220px] sm:h-[198px] sm:w-[248px] xl:h-[214px] xl:w-[268px]",
 };
 
 /**
@@ -185,7 +185,7 @@ function EraCardFace({
               {label}
               <span
                 aria-hidden
-                className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-[#1c1b18] align-[-2px]"
+                className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-[#00875a] align-[-2px]"
               />
             </p>
           </div>
@@ -195,7 +195,7 @@ function EraCardFace({
               {subtitle}
             </p>
             {canOpen && (
-              <p className="mt-1.5 flex items-center justify-between border-t border-dashed border-[#1d4ed8]/35 pt-1 text-[10px] font-semibold text-[#1d4ed8] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+              <p className="mt-1.5 flex items-center justify-between border-t border-dashed border-[#00875a]/40 pt-1 text-[10px] font-semibold text-[#00875a] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
                 <span>{openLabel}</span>
                 <span>→</span>
               </p>
@@ -248,9 +248,9 @@ const SLIDER_THEME: Record<
   },
   markdown: {
     track: "h-[2px] bg-[#dad5c9]",
-    fill: "bg-[#1c1b18]",
-    thumb: "size-3.5 rounded-[3px] bg-[#1c1b18] ring-2 ring-[#faf9f6]",
-    yearActive: "font-geist-m font-bold text-[#1c1b18]",
+    fill: "bg-[#00875a]",
+    thumb: "size-3.5 rounded-[3px] bg-[#00875a] ring-2 ring-[#faf9f6]",
+    yearActive: "font-geist-m font-bold text-[#00875a]",
     yearIdle: "font-geist-m text-[#858076] hover:text-[#1c1b18]",
     labelIdle: "text-[#858076]",
   },
@@ -366,7 +366,7 @@ export function EraDeckSwitcher({
       aria-label={dict.manifesto.pick}
     >
       {/* Deck de cartes swipeable (pleine largeur, 4 silhouettes singulières) */}
-      <div className="relative flex h-[248px] w-full touch-pan-y items-center justify-center overflow-hidden select-none sm:h-[228px]">
+      <div className="relative flex h-[248px] w-full touch-pan-y items-center justify-center overflow-hidden select-none sm:h-[242px] xl:h-[260px]">
         {skinMeta.map((item, idx) => {
           const offset = idx - previewIdx;
           const abs = Math.abs(offset);
@@ -391,16 +391,16 @@ export function EraDeckSwitcher({
               animate={
                 reduceMotion
                   ? {
-                      x: offset * 74,
-                      scale: Math.max(0.8, 1 - abs * 0.1),
-                      opacity: abs > 2 ? 0.25 : 1 - abs * 0.2,
+                      x: offset * 102,
+                      scale: Math.max(0.84, 1 - abs * 0.08),
+                      opacity: abs > 2 ? 0.35 : 1 - abs * 0.16,
                     }
                   : {
-                      x: offset * 74,
+                      x: offset * 102,
                       y: abs * 6,
-                      scale: Math.max(0.8, 1 - abs * 0.1),
+                      scale: Math.max(0.84, 1 - abs * 0.08),
                       rotate: offset * 4.5,
-                      opacity: abs > 2 ? 0.25 : 1 - abs * 0.18,
+                      opacity: abs > 2 ? 0.35 : 1 - abs * 0.14,
                     }
               }
               whileHover={isFront && !reduceMotion ? { y: -4 } : undefined}
@@ -409,7 +409,8 @@ export function EraDeckSwitcher({
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={0.42}
               onDragEnd={isFront ? handleCardDragEnd : undefined}
-              onClick={() => {
+              onClick={(e) => {
+                if (e.detail > 0) e.currentTarget.blur();
                 if (draggedCardRef.current) return;
                 if (!isFront) {
                   browseTo(idx);
@@ -500,26 +501,35 @@ export function EraDeckSwitcher({
           />
         </div>
 
-        {/* Repères cliquables des 4 époques */}
-        <div className="mt-1 grid grid-cols-4 gap-1">
+        {/* Repères cliquables alignés pile sous les 4 crans du rail (0%, 33.3%, 66.7%, 100%) */}
+        <div className="relative mt-1 h-9 w-full">
           {skinMeta.map((item, idx) => {
             const isSelected = idx === previewIdx;
             const era = dict.skinEras[item.name];
+            const last = skinMeta.length - 1;
+            const posStyle =
+              idx === 0
+                ? { left: "0px" }
+                : idx === last
+                  ? { right: "0px" }
+                  : { left: `calc(8px + (100% - 16px) * ${idx / last})` };
+
             return (
               <button
                 key={item.name}
                 type="button"
+                style={posStyle}
                 onClick={() => browseTo(idx)}
                 onMouseEnter={() => onHoverChange?.(item.name)}
                 onFocus={() => onHoverChange?.(item.name)}
                 aria-current={item.name === current ? "true" : undefined}
                 className={cn(
-                  "flex flex-col rounded px-1 py-0.5 text-[11px] leading-tight transition-colors",
+                  "absolute top-0 flex flex-col rounded px-0.5 py-0.5 text-[11px] leading-tight whitespace-nowrap transition-colors",
                   idx === 0 && "items-start text-left",
                   idx > 0 &&
-                    idx < skinMeta.length - 1 &&
-                    "items-center text-center",
-                  idx === skinMeta.length - 1 && "items-end text-right",
+                    idx < last &&
+                    "-translate-x-1/2 items-center text-center",
+                  idx === last && "items-end text-right",
                   isSelected ? theme.yearActive : theme.yearIdle,
                 )}
               >

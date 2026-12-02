@@ -98,7 +98,7 @@ export function PhotosSection({
                   href={photo.file}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#1d4ed8] underline decoration-[#1d4ed8]/30 underline-offset-3 hover:decoration-[#1d4ed8]"
+                  className="text-[#00875a] underline decoration-[#00875a]/30 underline-offset-3 hover:decoration-[#00875a]"
                 >
                   {photo.file}
                 </a>
@@ -130,7 +130,7 @@ export function PhotosSection({
           type="button"
           onClick={toggle}
           aria-expanded={expanded}
-          className="text-xs text-[#1d4ed8] underline decoration-[#1d4ed8]/35 underline-offset-3 hover:decoration-[#1d4ed8]"
+          className="text-xs text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
         >
           [
           {expanded

@@ -30,7 +30,7 @@ function SectionTitle({
       <h2 className="mb-5 flex items-baseline gap-2.5 border-b border-[#e6e2d8] pb-2 text-xl font-semibold tracking-tight text-[#1c1b18]">
         <a
           href={`#${id}`}
-          className="group inline-flex items-baseline gap-2.5 hover:text-[#1d4ed8]"
+          className="group inline-flex items-baseline gap-2.5 hover:text-[#00875a]"
         >
           <span className="font-geist-m text-xs font-normal text-[#858076]">
             {number}
@@ -43,7 +43,7 @@ function SectionTitle({
 
   return (
     <h2 className="mb-4 text-base font-bold text-[#1c1b18]">
-      <a href={`#${id}`} className="hover:text-[#1d4ed8]">
+      <a href={`#${id}`} className="hover:text-[#00875a]">
         <span aria-hidden className="font-normal text-[#9a958b] select-none">
           ##{" "}
         </span>
@@ -253,7 +253,7 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
                             href={project.live}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-[#1d4ed8] underline decoration-[#1d4ed8]/35 underline-offset-3 hover:decoration-[#1d4ed8]"
+                            className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
                           >
                             {dict.projects.seeLive} ↗
                           </a>
@@ -263,7 +263,7 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
                             href={project.repo}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-[#1d4ed8] underline decoration-[#1d4ed8]/35 underline-offset-3 hover:decoration-[#1d4ed8]"
+                            className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
                           >
                             {dict.projects.seeCode} ↗
                           </a>
@@ -316,7 +316,7 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
                               href={project.live}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-[#1d4ed8] underline decoration-[#1d4ed8]/35 underline-offset-3 hover:decoration-[#1d4ed8]"
+                              className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
                             >
                               {dict.projects.seeLive}
                             </a>
@@ -332,7 +332,7 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
                               href={project.repo}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-[#1d4ed8] underline decoration-[#1d4ed8]/35 underline-offset-3 hover:decoration-[#1d4ed8]"
+                              className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
                             >
                               {dict.projects.seeCode}
                             </a>
@@ -406,7 +406,7 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
                   href="/llms.txt"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-geist-m text-xs text-[#1d4ed8] underline decoration-[#1d4ed8]/35 underline-offset-3 hover:decoration-[#1d4ed8]"
+                  className="font-geist-m text-xs text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
                 >
                   /llms.txt ↗
                 </a>
@@ -422,7 +422,7 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
                     href={persona.href}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-baseline gap-1.5 text-[#1d4ed8] underline decoration-[#1d4ed8]/35 underline-offset-3 hover:decoration-[#1d4ed8]"
+                    className="inline-flex items-baseline gap-1.5 text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
                   >
                     <span>{persona.label}</span>
                     <span className="text-xs text-[#858076] no-underline">
@@ -433,7 +433,10 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
               </nav>
 
               <p className="pt-2 font-geist-m text-xs text-[#6f6b63]">
-                ● {dict.contact.marquee}
+                <span aria-hidden className="text-[#00875a]">
+                  ●
+                </span>{" "}
+                {dict.contact.marquee}
               </p>
             </>
           ) : (
@@ -443,7 +446,7 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
                   <span className="text-[#9a958b]">- [</span>
                   <a
                     href={`mailto:${site.email}`}
-                    className="text-[#1d4ed8] underline decoration-[#1d4ed8]/35 underline-offset-3 hover:decoration-[#1d4ed8]"
+                    className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
                   >
                     {dict.contact.emailButton}
                   </a>
@@ -454,7 +457,7 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
                   <a
                     href={site.cvPath}
                     download="Thomas_Gendron_CV_2026.pdf"
-                    className="text-[#1d4ed8] underline decoration-[#1d4ed8]/35 underline-offset-3 hover:decoration-[#1d4ed8]"
+                    className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
                   >
                     {dict.contact.cvButton}
                   </a>
@@ -466,7 +469,7 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
                     href="/llms.txt"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[#1d4ed8] underline decoration-[#1d4ed8]/35 underline-offset-3 hover:decoration-[#1d4ed8]"
+                    className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
                   >
                     /llms.txt
                   </a>
@@ -483,7 +486,7 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
                         href={persona.href}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[#1d4ed8] underline decoration-[#1d4ed8]/35 underline-offset-3 hover:decoration-[#1d4ed8]"
+                        className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
                       >
                         {persona.label}
                       </a>
