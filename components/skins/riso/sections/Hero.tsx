@@ -23,7 +23,7 @@ export function Hero({ dict }: { dict: Dictionary }) {
         rotate={14}
       />
 
-      <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-12 lg:grid-cols-[1fr_1fr] lg:gap-16">
+      <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-10 lg:grid-cols-[1fr_1.12fr] lg:gap-12">
         <div>
           <p className="mb-4 font-mono text-sm font-bold tracking-widest uppercase md:text-base">
             {dict.hero.hello}
@@ -50,7 +50,7 @@ export function Hero({ dict }: { dict: Dictionary }) {
         </div>
 
         {/* L'unique encart : pourquoi quatre styles, et la frise chronologique */}
-        <div className="w-full min-w-[335px] max-w-[430px] justify-self-center lg:justify-self-end">
+        <div className="w-full max-w-[540px] justify-self-center lg:justify-self-end">
           <StylePress dict={dict} />
         </div>
       </div>

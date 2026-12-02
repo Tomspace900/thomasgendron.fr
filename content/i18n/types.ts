@@ -23,8 +23,7 @@ export type Dictionary = {
     punch: string;
     body: string;
     pick: string;
-    swipeHint: string;
-    active: string;
+    openStyle: string;
   };
   /** Chrome du skin word (pastiche Word 97) */
   word: {

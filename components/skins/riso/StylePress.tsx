@@ -36,9 +36,9 @@ export function StylePress({ dict }: { dict: Dictionary }) {
   // surlargeur sortent de l'écran : ce sont les coins qui débordent, jamais le
   // contenu.
   return (
-    <div className="relative rotate-[4deg] border-3 border-ink bg-paper px-11 py-5 shadow-[10px_10px_0_var(--color-ink)] md:rotate-3 md:p-7 md:pb-6">
-      {/* La presse : trois passages d'encre pour la même forme */}
-      <div className="relative mx-auto aspect-square w-32 md:w-36" aria-hidden>
+    <div className="relative border-3 border-ink bg-paper px-4 py-5 shadow-[6px_6px_0_var(--color-ink)] md:rotate-2 md:px-7 md:py-6 md:shadow-[10px_10px_0_var(--color-ink)]">
+      {/* La presse : quatre passages d'encre pour la même forme */}
+      <div className="relative mx-auto aspect-square w-24 md:w-28" aria-hidden>
         {skinMeta.map(({ name }) => {
           const ink = INK[name];
           const isActive = active === name;
@@ -77,12 +77,11 @@ export function StylePress({ dict }: { dict: Dictionary }) {
         {dict.manifesto.body}
       </p>
 
-      <div className="mt-5 border-t-3 border-ink pt-3">
+      <div className="mt-4 border-t-3 border-ink pt-2">
         <EraDeckSwitcher
           dict={dict}
           surface="riso"
           onHoverChange={setActive}
-          compact
         />
       </div>
     </div>

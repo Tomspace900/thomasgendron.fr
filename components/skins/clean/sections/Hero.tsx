@@ -29,8 +29,8 @@ export function Hero({ dict }: { dict: Dictionary }) {
         {dict.hero.tagline}
       </p>
 
-      {/* L'unique encart : pourquoi trois interfaces, et de quoi en changer */}
-      <div className="v-card mt-10 max-w-2xl rounded-xl border border-c-border bg-c-card p-6">
+      {/* L'unique encart : pourquoi quatre styles, et la frise chronologique */}
+      <div className="v-card mt-10 max-w-2xl rounded-xl border border-c-border bg-c-card px-4 py-5 sm:p-6">
         <div aria-hidden className="mb-4 flex items-center gap-1.5">
           {skinMeta.map(({ name }) => (
             <span key={name} className={cn("size-2 rounded-full", DOT[name])} />

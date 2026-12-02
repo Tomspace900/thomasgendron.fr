@@ -25,8 +25,7 @@ export const fr = {
     punch: "Choisissez le style",
     body: "Aujourd'hui, n'importe qui sort un beau front-end en un prompt. La forme ne prouve plus rien. Alors tant qu'à faire, j'en ai fait quatre, le contenu reste le même.",
     pick: "Essayez :",
-    swipeHint: "Glissez une carte ou choisissez une époque",
-    active: "Actif",
+    openStyle: "Ouvrir",
   },
   word: {
     docTitle: "Microsoft Word - thomasgendron_CV_FINAL_v5(1).doc",
