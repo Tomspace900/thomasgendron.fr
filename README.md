@@ -1,8 +1,9 @@
 # thomasgendron.fr - v5 « Surimpression »
 
-Site perso de Thomas Gendron. Un seul contenu, trois styles interchangeables :
+Site perso de Thomas Gendron. Un seul contenu, quatre styles interchangeables :
 **Graphic** (direction artistique risographie), **Vercel** (sobre, palette
-Geist) et **Word 97** (pastiche Windows 95 / Office).
+Geist), **Word 97** (pastiche Windows 95 / Office) et **.md** (lecteur Markdown
+épuré avec bascule Brut / Rendu).
 
 **Stack** : Next.js 16 (App Router) · React 19 · Tailwind CSS 4 · Motion · TypeScript
 
@@ -38,7 +39,7 @@ de style) puis rédige le « Mot de la fin » en bas de page.
 - **Cache par signature** (`app/api/concierge/route.ts`) : réutilise et enrichit
   un vivier de variantes en tâche de fond (`after()`).
 
-## Skins - « même contenu, trois présentations »
+## Skins - « même contenu, quatre présentations »
 
 Le design est découplé du contenu : chaque skin implémente le contrat
 `components/skins/types.ts` (`Header` + `Page` + `Chrome`, mêmes props

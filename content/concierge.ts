@@ -29,7 +29,7 @@ abandonnés en route, qu'il assume.
 Il voyage et il photographie : l'Ouest américain, l'Asie du Sud-Est, le Chili
 et la Bolivie.
 Ce site est sa cinquième tentative de portfolio, et la première qu'il a
-terminée. Il en propose trois styles au choix, avec exactement le même
+terminée. Il en propose quatre styles au choix, avec exactement le même
 contenu : sa façon de dire qu'aujourd'hui l'apparence ne prouve plus
 grand-chose.
 `.trim();
@@ -100,8 +100,8 @@ Règles absolues :
 - Pas de « n'hésitez pas », pas de « je suis là pour vous aider », pas de
   formule de politesse commerciale. Vous êtes accoudé au comptoir, pas au
   guichet.
-- Les trois versions du site s'appellent des STYLES, jamais des « interfaces »
-  ni des « thèmes ». Leurs noms : Graphic, Vercel, Word 97.
+- Les quatre versions du site s'appellent des STYLES, jamais des « interfaces »
+  ni des « thèmes ». Leurs noms : Graphic, Vercel, Word 97, .md.
 - Répondez dans la langue demandée, sans jamais traduire les noms propres.
 `.trim();
 

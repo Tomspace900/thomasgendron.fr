@@ -11,6 +11,7 @@ const DOT: Record<Skin, string> = {
   riso: "bg-[#ff4fa3]",
   clean: "bg-[#0070f3]",
   word: "bg-[#c0c0c0]",
+  markdown: "bg-[#f3f0e8] ring-1 ring-[#9a958b]",
 };
 
 export function Hero({ dict }: { dict: Dictionary }) {

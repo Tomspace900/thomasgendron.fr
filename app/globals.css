@@ -255,6 +255,36 @@ body {
   letter-spacing: 0.01em;
 }
 
+/* --------------- Skin markdown (lecteur .md pur et lumineux) --------------- */
+
+[data-skin="markdown"] {
+  color-scheme: light;
+}
+
+[data-skin="markdown"] body {
+  background: #faf9f6;
+  color: #1c1b18;
+  font-family: var(--font-geist-m);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+[data-skin="markdown"] ::selection {
+  background: #1c1b18;
+  color: #faf9f6;
+}
+
+[data-skin="markdown"] :focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+[data-skin="markdown"] button:not(:disabled),
+[data-skin="markdown"] [role="button"]:not([aria-disabled="true"]),
+[data-skin="markdown"] summary {
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

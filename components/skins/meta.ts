@@ -10,6 +10,7 @@ export const skinMeta = [
   { name: "riso", label: "Graphic" },
   { name: "clean", label: "Vercel" },
   { name: "word", label: "Word 97" },
+  { name: "markdown", label: ".md" },
 ] as const;
 
 export type Skin = (typeof skinMeta)[number]["name"];

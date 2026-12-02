@@ -4,7 +4,7 @@ export const en = {
   meta: {
     title: "Thomas Gendron - Full-stack engineer",
     description:
-      "Thomas Gendron - full-stack engineer between Paris and Bordeaux. One portfolio, three interfaces: Graphic, Vercel and Word 97.",
+      "Thomas Gendron - full-stack engineer between Paris and Bordeaux. One portfolio, four styles: Graphic, Vercel, Word 97 and .md.",
   },
   header: {
     skipToContent: "Skip to content",
@@ -13,10 +13,11 @@ export const en = {
     riso: "Graphic",
     clean: "Vercel",
     word: "Word 97",
+    markdown: ".md",
   },
   manifesto: {
     punch: "Pick a style",
-    body: "These days anyone can ship a good-looking front-end in a single prompt. Form proves nothing anymore. So while I was at it, I made three of them, the content stays the same.",
+    body: "These days anyone can ship a good-looking front-end in a single prompt. Form proves nothing anymore. So while I was at it, I made four of them, the content stays the same.",
     pick: "Try one:",
   },
   word: {
@@ -27,6 +28,16 @@ export const en = {
       "It looks like you're trying to hire a full-stack developer. Would you like help?",
     figure: "Figure",
     switching: "Switching view, please wait…",
+  },
+  markdown: {
+    fileName: "thomasgendron.md",
+    raw: "Raw (.md)",
+    rendered: "Rendered",
+    copy: "Copy .md",
+    copied: "Copied",
+    showImages: "Show images",
+    hideImages: "Hide images",
+    tokensLabel: "tokens",
   },
   hero: {
     hello: "Hi, I'm",

@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 export const alt =
-  "Thomas Gendron - Ingénieur full-stack. Un portfolio, trois styles : Graphic, Vercel et Word 97.";
+  "Thomas Gendron - Ingénieur full-stack. Un portfolio, quatre styles : Graphic, Vercel, Word 97 et .md.";
 export const size = {
   width: 1200,
   height: 630,
@@ -157,18 +157,21 @@ export default async function OpenGraphImage() {
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
-              width: 385,
+              width: 416,
               backgroundColor: "#f3ecdd",
               border: "4px solid #161412",
               boxShadow: "12px 12px 0 #161412",
               transform: "rotate(3deg)",
-              padding: "36px 28px 30px",
+              padding: "34px 24px 28px",
             }}
           >
-            {/* Presse 3 passages d'encre */}
+            {/* Presse 4 passages d'encre */}
             <svg width="215" height="190" viewBox="-106 -98 212 196">
               <g transform="translate(-20, -10)">
                 <path d={BLOB} fill="#ff4fa3" opacity="0.92" />
+              </g>
+              <g transform="translate(14, -14)">
+                <path d={BLOB} fill="#00a874" opacity="0.82" />
               </g>
               <g transform="translate(20, 10)">
                 <path d={BLOB} fill="#0078bf" opacity="0.88" />
@@ -192,14 +195,14 @@ export default async function OpenGraphImage() {
               Choisissez le style
             </div>
 
-            {/* Trois boutons fidèles à chaque skin */}
+            {/* Quatre boutons fidèles à chaque skin */}
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
                 width: "100%",
-                gap: 8,
+                gap: 6,
                 marginTop: 24,
                 paddingTop: 20,
                 borderTop: "3px solid #161412",
@@ -213,10 +216,10 @@ export default async function OpenGraphImage() {
                   backgroundColor: "#ff4fa3",
                   border: "3px solid #161412",
                   boxShadow: "3px 3px 0 #161412",
-                  padding: "9px 13px",
+                  padding: "8px 10px",
                   fontFamily: "Archivo",
                   fontWeight: 900,
-                  fontSize: 15,
+                  fontSize: 14,
                   textTransform: "uppercase",
                   color: "#161412",
                 }}
@@ -231,10 +234,10 @@ export default async function OpenGraphImage() {
                   justifyContent: "center",
                   backgroundColor: "#171717",
                   borderRadius: 6,
-                  padding: "11px 16px",
+                  padding: "10px 12px",
                   fontFamily: "Archivo",
                   fontWeight: 500,
-                  fontSize: 15,
+                  fontSize: 14,
                   color: "#ffffff",
                 }}
               >
@@ -251,14 +254,32 @@ export default async function OpenGraphImage() {
                   borderLeft: "2px solid #ffffff",
                   borderRight: "2px solid #404040",
                   borderBottom: "2px solid #404040",
-                  padding: "9px 13px",
+                  padding: "8px 10px",
                   fontFamily: "Archivo",
                   fontWeight: 900,
-                  fontSize: 15,
+                  fontSize: 14,
                   color: "#000000",
                 }}
               >
                 Word 97
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: "#faf9f6",
+                  border: "2px solid #c9c3b6",
+                  borderRadius: 5,
+                  padding: "8px 10px",
+                  fontFamily: "Archivo",
+                  fontWeight: 500,
+                  fontSize: 14,
+                  color: "#1c1b18",
+                }}
+              >
+                .md
               </div>
             </div>
           </div>

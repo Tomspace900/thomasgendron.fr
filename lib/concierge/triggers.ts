@@ -13,6 +13,7 @@ export const styleLabels: Record<string, string> = {
   riso: "Graphic (couleurs vives, gros aplats)",
   clean: "Vercel (sobre et épuré)",
   word: "Word 97 (imite un vieux document Windows)",
+  markdown: ".md (lecteur Markdown épuré)",
 };
 
 /**

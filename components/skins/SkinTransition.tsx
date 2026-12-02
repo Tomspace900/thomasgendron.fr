@@ -40,6 +40,7 @@ const TIMINGS: Record<Skin, { cover: number; hold: number; reveal: number }> = {
   riso: { cover: 700, hold: 150, reveal: 750 },
   clean: { cover: 300, hold: 100, reveal: 350 },
   word: { cover: 200, hold: 900, reveal: 300 },
+  markdown: { cover: 250, hold: 100, reveal: 300 },
 };
 
 type Phase = "cover" | "hold" | "reveal";
@@ -190,6 +191,19 @@ function Overlay({
           </div>
         </div>
       </motion.div>
+    );
+  }
+
+  if (from === "markdown") {
+    // .md : voile papier sobre, rapide.
+    return (
+      <motion.div
+        className="fixed inset-0 z-200 bg-[#faf9f6]"
+        aria-hidden
+        initial={{ opacity: 0 }}
+        animate={{ opacity: revealing ? 0 : 1 }}
+        transition={{ duration: 0.25, ease: "easeInOut" }}
+      />
     );
   }
 

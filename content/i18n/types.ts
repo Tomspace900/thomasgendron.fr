@@ -31,6 +31,17 @@ export type Dictionary = {
     figure: string;
     switching: string;
   };
+  /** Chrome du skin markdown (lecteur .md épuré) */
+  markdown: {
+    fileName: string;
+    raw: string;
+    rendered: string;
+    copy: string;
+    copied: string;
+    showImages: string;
+    hideImages: string;
+    tokensLabel: string;
+  };
   hero: {
     hello: string;
     tagline: string;

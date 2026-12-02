@@ -4,7 +4,7 @@ export const fr = {
   meta: {
     title: "Thomas Gendron - Ingénieur full-stack",
     description:
-      "Thomas Gendron - ingénieur full-stack entre Paris et Bordeaux. Un portfolio, trois interfaces : Graphic, Vercel et Word 97.",
+      "Thomas Gendron - ingénieur full-stack entre Paris et Bordeaux. Un portfolio, quatre styles : Graphic, Vercel, Word 97 et .md.",
   },
   header: {
     skipToContent: "Aller au contenu",
@@ -13,10 +13,11 @@ export const fr = {
     riso: "Graphic",
     clean: "Vercel",
     word: "Word 97",
+    markdown: ".md",
   },
   manifesto: {
     punch: "Choisissez le style",
-    body: "Aujourd'hui, n'importe qui sort un beau front-end en un prompt. La forme ne prouve plus rien. Alors tant qu'à faire, j'en ai fait trois, le contenu reste le même.",
+    body: "Aujourd'hui, n'importe qui sort un beau front-end en un prompt. La forme ne prouve plus rien. Alors tant qu'à faire, j'en ai fait quatre, le contenu reste le même.",
     pick: "Essayez :",
   },
   word: {
@@ -35,6 +36,16 @@ export const fr = {
       "Il semble que vous essayiez de recruter un développeur full-stack. Voulez-vous de l'aide ?",
     figure: "Figure",
     switching: "Changement d'affichage en cours…",
+  },
+  markdown: {
+    fileName: "thomasgendron.md",
+    raw: "Brut (.md)",
+    rendered: "Rendu",
+    copy: "Copier .md",
+    copied: "Copié",
+    showImages: "Afficher les images",
+    hideImages: "Masquer les images",
+    tokensLabel: "tokens",
   },
   hero: {
     hello: "Bonjour, je suis",

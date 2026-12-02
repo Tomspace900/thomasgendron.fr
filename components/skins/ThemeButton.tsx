@@ -29,6 +29,10 @@ const STYLES: Record<Skin, string> = {
   // Le creux Win95 (biseau inversé) vit dans `.w95-btn:active` ; on y ajoute
   // le décalage d'1px du libellé, ce que faisait un bouton de l'époque.
   word: "w95-btn px-3! py-1.5! font-bold text-black md:px-5! md:py-2! active:translate-x-px active:translate-y-px",
+  markdown:
+    "font-geist-m rounded border border-[#c9c3b6] bg-[#faf9f6] px-3 py-2 text-xs font-medium text-[#1c1b18] md:px-5 md:py-2.5 md:text-sm " +
+    "transition-colors hover:border-[#8f897d] hover:bg-[#f0ede5] " +
+    "active:bg-[#e7e2d7]",
 };
 
 /**

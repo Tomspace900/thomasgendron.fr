@@ -19,6 +19,7 @@ const INK: Record<Skin, { text: string; offset: { x: number; y: number } }> = {
   riso: { text: "text-rose", offset: { x: -14, y: -8 } },
   clean: { text: "text-ink", offset: { x: 0, y: 0 } },
   word: { text: "text-blue", offset: { x: 14, y: 8 } },
+  markdown: { text: "text-leaf", offset: { x: 10, y: -12 } },
 };
 
 /**
@@ -79,10 +80,9 @@ export function StylePress({ dict }: { dict: Dictionary }) {
       <p className="mt-5 border-t-3 border-ink pt-3 font-mono text-[11px] font-bold tracking-widest uppercase">
         {dict.manifesto.pick}
       </p>
-      {/* Jamais de retour à la ligne : les trois styles se lisent d'un bloc. */}
       <ul
         aria-label={dict.manifesto.pick}
-        className="mt-3 flex flex-nowrap items-center gap-2 md:gap-3"
+        className="mt-3 flex flex-wrap items-center gap-2 md:gap-2.5"
       >
         {skinMeta.map(({ name }) => (
           <li key={name}>
