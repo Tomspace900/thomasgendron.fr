@@ -16,11 +16,15 @@ export type Dictionary = {
   };
   /** Libellés des positions du toggle de skin */
   skins: Record<Skin, string>;
-  /** Le « pourquoi trois interfaces » - l'unique encart du hero */
+  /** Métadonnées chronologiques des 4 époques (frise & deck de cartes) */
+  skinEras: Record<Skin, { year: string; subtitle: string }>;
+  /** Le « pourquoi quatre interfaces » - l'unique encart du hero */
   manifesto: {
     punch: string;
     body: string;
     pick: string;
+    swipeHint: string;
+    active: string;
   };
   /** Chrome du skin word (pastiche Word 97) */
   word: {

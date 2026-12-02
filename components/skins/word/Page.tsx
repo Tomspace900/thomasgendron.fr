@@ -3,8 +3,7 @@ import { DocHeading } from "./DocHeading";
 import { Debrief } from "./Debrief";
 import { PhotoCollage } from "./PhotoCollage";
 import { ProjectsList } from "./ProjectsList";
-import { ThemeButton } from "../ThemeButton";
-import { skinMeta } from "../meta";
+import { EraDeckSwitcher } from "../EraDeckSwitcher";
 import type { PageProps } from "../types";
 import { experience } from "@/content/experience";
 import { site } from "@/content/site";
@@ -37,17 +36,9 @@ export function Page({ dict, locale, personas }: PageProps) {
             <p className="mt-2 text-justify text-[14px]">
               {dict.manifesto.body}
             </p>
-            <p className="mt-4 text-[13px]">{dict.manifesto.pick}</p>
-            <ul
-              aria-label={dict.manifesto.pick}
-              className="mt-2 flex flex-wrap items-center gap-3"
-            >
-              {skinMeta.map(({ name }) => (
-                <li key={name}>
-                  <ThemeButton skin={name} label={dict.skins[name]} />
-                </li>
-              ))}
-            </ul>
+            <div className="mt-4 border-t border-black/30 pt-1">
+              <EraDeckSwitcher dict={dict} surface="word" />
+            </div>
           </div>
         </section>
 

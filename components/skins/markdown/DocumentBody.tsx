@@ -4,8 +4,7 @@ import { experience } from "@/content/experience";
 import { projects } from "@/content/projects";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
-import { ThemeButton } from "../ThemeButton";
-import { skinMeta } from "../meta";
+import { EraDeckSwitcher } from "../EraDeckSwitcher";
 import type { PageProps } from "../types";
 import { Debrief } from "./Debrief";
 import { PhotosSection } from "./PhotosSection";
@@ -131,19 +130,7 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
             <p className="mt-1.5 text-[13.5px] leading-6 text-[#55524b]">
               {dict.manifesto.body}
             </p>
-            <p className="mt-4 font-geist-m text-[11px] text-[#858076]">
-              {dict.manifesto.pick}
-            </p>
-            <ul
-              aria-label={dict.manifesto.pick}
-              className="mt-2.5 flex flex-wrap items-center gap-2.5"
-            >
-              {skinMeta.map(({ name }) => (
-                <li key={name}>
-                  <ThemeButton skin={name} label={dict.skins[name]} />
-                </li>
-              ))}
-            </ul>
+            <EraDeckSwitcher dict={dict} surface="markdown" />
           </div>
         </section>
 

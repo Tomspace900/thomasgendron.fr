@@ -49,8 +49,8 @@ export function Hero({ dict }: { dict: Dictionary }) {
           </p>
         </div>
 
-        {/* L'unique encart : pourquoi trois interfaces, et de quoi en changer */}
-        <div className="w-full min-w-[335px] max-w-[400px] justify-self-center lg:justify-self-end">
+        {/* L'unique encart : pourquoi quatre styles, et la frise chronologique */}
+        <div className="w-full min-w-[335px] max-w-[430px] justify-self-center lg:justify-self-end">
           <StylePress dict={dict} />
         </div>
       </div>

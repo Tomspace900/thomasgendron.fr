@@ -1,5 +1,5 @@
 import type { Dictionary } from "@/content/i18n";
-import { ThemeButton } from "../../ThemeButton";
+import { EraDeckSwitcher } from "../../EraDeckSwitcher";
 import { skinMeta, type Skin } from "../../meta";
 import { cn } from "@/lib/cn";
 
@@ -43,19 +43,9 @@ export function Hero({ dict }: { dict: Dictionary }) {
           {dict.manifesto.body}
         </p>
 
-        <p className="mt-6 text-xs font-medium text-c-muted">
-          {dict.manifesto.pick}
-        </p>
-        <ul
-          aria-label={dict.manifesto.pick}
-          className="mt-3 flex flex-wrap items-center gap-3"
-        >
-          {skinMeta.map(({ name }) => (
-            <li key={name}>
-              <ThemeButton skin={name} label={dict.skins[name]} />
-            </li>
-          ))}
-        </ul>
+        <div className="mt-5 border-t border-c-border pt-1">
+          <EraDeckSwitcher dict={dict} surface="clean" />
+        </div>
       </div>
     </section>
   );

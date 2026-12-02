@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
-import { ThemeButton } from "../ThemeButton";
+import { EraDeckSwitcher } from "../EraDeckSwitcher";
 import { skinMeta, type Skin } from "../meta";
 import type { Dictionary } from "@/content/i18n";
 
@@ -77,23 +77,14 @@ export function StylePress({ dict }: { dict: Dictionary }) {
         {dict.manifesto.body}
       </p>
 
-      <p className="mt-5 border-t-3 border-ink pt-3 font-mono text-[11px] font-bold tracking-widest uppercase">
-        {dict.manifesto.pick}
-      </p>
-      <ul
-        aria-label={dict.manifesto.pick}
-        className="mt-3 flex flex-wrap items-center gap-2 md:gap-2.5"
-      >
-        {skinMeta.map(({ name }) => (
-          <li key={name}>
-            <ThemeButton
-              skin={name}
-              label={dict.skins[name]}
-              onHoverChange={(isHovered) => setActive(isHovered ? name : null)}
-            />
-          </li>
-        ))}
-      </ul>
+      <div className="mt-5 border-t-3 border-ink pt-3">
+        <EraDeckSwitcher
+          dict={dict}
+          surface="riso"
+          onHoverChange={setActive}
+          compact
+        />
+      </div>
     </div>
   );
 }

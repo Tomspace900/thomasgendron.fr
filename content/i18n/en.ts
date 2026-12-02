@@ -10,15 +10,23 @@ export const en = {
     skipToContent: "Skip to content",
   },
   skins: {
+    word: "Word 97",
     riso: "Graphic",
     clean: "Vercel",
-    word: "Word 97",
     markdown: ".md",
+  },
+  skinEras: {
+    word: { year: "1997", subtitle: "The .doc resume era" },
+    riso: { year: "2018", subtitle: "Print & riso studio" },
+    clean: { year: "2024", subtitle: "SaaS & design system" },
+    markdown: { year: "2026", subtitle: "Structured plain text" },
   },
   manifesto: {
     punch: "Pick a style",
     body: "These days anyone can ship a good-looking front-end in a single prompt. Form proves nothing anymore. So while I was at it, I made four of them, the content stays the same.",
     pick: "Try one:",
+    swipeHint: "Swipe a card or pick an era",
+    active: "Active",
   },
   word: {
     docTitle: "Microsoft Word - thomasgendron_Resume_FINAL_v5(1).doc",
