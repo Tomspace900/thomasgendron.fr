@@ -1,9 +1,10 @@
 "use client";
 
 import { experience } from "@/content/experience";
-import { projects } from "@/content/projects";
+import { projects, PROJECTS_PREVIEW_COUNT } from "@/content/projects";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
+import { useExpandable } from "@/lib/hooks/useExpandable";
 import { EraDeckSwitcher } from "../EraDeckSwitcher";
 import type { PageProps } from "../types";
 import { Debrief } from "./Debrief";
@@ -56,6 +57,15 @@ function SectionTitle({
 export function DocumentBody({ dict, locale, personas }: PageProps) {
   const mode = useMarkdownMode();
   const rendered = mode === "rendered";
+  const {
+    expanded: projectsExpanded,
+    toggle: toggleProjects,
+    anchorRef: projectsAnchorRef,
+  } = useExpandable();
+  const visibleProjects = projectsExpanded
+    ? projects
+    : projects.slice(0, PROJECTS_PREVIEW_COUNT);
+  const hiddenProjectsCount = projects.length - PROJECTS_PREVIEW_COUNT;
 
   return (
     <div className="min-h-screen bg-[#faf9f6] text-[#1c1b18]">
@@ -214,7 +224,7 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
             rendered={rendered}
           />
           <ul className="space-y-8">
-            {projects.map((project) => {
+            {visibleProjects.map((project) => {
               const kind = dict.projects.kinds[project.kind];
               const description = dict.projects.items[project.slug];
               const takeaway = dict.projects.takeaways[project.slug];
@@ -352,6 +362,35 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
               );
             })}
           </ul>
+          {hiddenProjectsCount > 0 && (
+            <div ref={projectsAnchorRef} className="mt-6">
+              {rendered ? (
+                <button
+                  type="button"
+                  onClick={toggleProjects}
+                  aria-expanded={projectsExpanded}
+                  className="rounded border border-[#dad5c9] bg-[#f3f0e8] px-3 py-1.5 font-geist-m text-xs text-[#1c1b18] transition-colors hover:border-[#9a958b] hover:bg-[#eae6dc]"
+                >
+                  {projectsExpanded
+                    ? dict.projects.showLess
+                    : `${dict.projects.showMore} (+${hiddenProjectsCount})`}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={toggleProjects}
+                  aria-expanded={projectsExpanded}
+                  className="text-xs text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
+                >
+                  [
+                  {projectsExpanded
+                    ? dict.projects.showLess
+                    : `${dict.projects.showMore} (+${hiddenProjectsCount})`}
+                  ]
+                </button>
+              )}
+            </div>
+          )}
         </section>
 
         {/* --- 04 Plus personnel (Photos) --- */}
