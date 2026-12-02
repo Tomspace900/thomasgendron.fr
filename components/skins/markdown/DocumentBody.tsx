@@ -1,11 +1,13 @@
 "use client";
 
 import { experience } from "@/content/experience";
-import { projects, PROJECTS_PREVIEW_COUNT } from "@/content/projects";
+import { featuredProjects, secondaryProjects } from "@/content/projects";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
 import { useExpandable } from "@/lib/hooks/useExpandable";
+import { useProjectDialog } from "@/lib/hooks/useProjectDialog";
 import { EraDeckSwitcher } from "../EraDeckSwitcher";
+import { ProjectCardCover, ProjectGallery } from "../ProjectMedia";
 import type { PageProps } from "../types";
 import { Debrief } from "./Debrief";
 import { PhotosSection } from "./PhotosSection";
@@ -62,10 +64,8 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
     toggle: toggleProjects,
     anchorRef: projectsAnchorRef,
   } = useExpandable();
-  const visibleProjects = projectsExpanded
-    ? projects
-    : projects.slice(0, PROJECTS_PREVIEW_COUNT);
-  const hiddenProjectsCount = projects.length - PROJECTS_PREVIEW_COUNT;
+  const { selected, open, close, dialogRef, handleClose, swipeCloseProps } =
+    useProjectDialog();
 
   return (
     <div className="min-h-screen bg-[#faf9f6] text-[#1c1b18]">
@@ -157,7 +157,171 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
           ))}
         </section>
 
-        {/* --- 02 Mon parcours --- */}
+        {/* --- 02 Mes projets --- */}
+        <section id="projects" className="mt-12 scroll-mt-24">
+          <SectionTitle
+            id="projects"
+            number={dict.projects.number}
+            title={dict.projects.title}
+            rendered={rendered}
+          />
+
+          {rendered ? (
+            <ul className="grid gap-4 sm:grid-cols-2">
+              {featuredProjects.map((project) => {
+                const kind = dict.projects.kinds[project.kind];
+                return (
+                  <li key={project.slug}>
+                    <button
+                      type="button"
+                      onClick={() => open(project)}
+                      className="group flex h-full w-full flex-col overflow-hidden rounded-lg border border-[#e6e2d8] bg-white text-left transition-colors hover:border-[#00875a]"
+                    >
+                      {project.media && (
+                        <ProjectCardCover
+                          name={project.name}
+                          media={project.media}
+                          className="border-b border-[#e6e2d8]"
+                        />
+                      )}
+                      <div className="flex w-full grow flex-col p-4">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <h3 className="text-base font-semibold text-[#1c1b18] group-hover:text-[#00875a]">
+                            {project.name}
+                          </h3>
+                          <span className="font-geist-m text-[11px] whitespace-nowrap text-[#858076]">
+                            {kind} · {project.year}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 grow text-[13.5px] leading-6 text-[#4a4740]">
+                          {dict.projects.summaries[project.slug]}
+                        </p>
+                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#eeebe3] pt-2.5 font-geist-m text-[11px]">
+                          <span className="truncate text-[#858076]">
+                            {project.tags.slice(0, 2).join(" · ")}
+                          </span>
+                          <span className="shrink-0 text-[#00875a]">
+                            projects/{project.slug}.md →
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <ul className="space-y-4">
+              {featuredProjects.map((project) => {
+                const kind = dict.projects.kinds[project.kind];
+                return (
+                  <li key={project.slug}>
+                    <button
+                      type="button"
+                      onClick={() => open(project)}
+                      className="group w-full rounded border border-dashed border-[#dad5c9] bg-[#f3f0e8]/55 p-3.5 text-left transition-colors hover:border-[#00875a]"
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                        <h3 className="font-bold text-[#1c1b18]">
+                          <span
+                            aria-hidden
+                            className="font-normal text-[#9a958b] select-none"
+                          >
+                            ###{" "}
+                          </span>
+                          {project.name}{" "}
+                          <span className="font-normal text-[#858076]">
+                            ({kind} · {project.year})
+                          </span>
+                        </h3>
+                        <span className="text-xs text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 group-hover:decoration-[#00875a]">
+                          projects/{project.slug}.md
+                        </span>
+                      </div>
+                      {project.media && (
+                        <p className="mt-1 text-xs text-[#858076]">
+                          ![{project.name}]({project.media.coverDesktop.src})
+                        </p>
+                      )}
+                      <p className="mt-1.5 text-[#3b3934]">
+                        {dict.projects.summaries[project.slug]}
+                      </p>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {projectsExpanded && secondaryProjects.length > 0 && (
+            <ul className="mt-5 divide-y divide-[#e6e2d8] border-y border-[#e6e2d8]">
+              {secondaryProjects.map((project) => (
+                <li key={project.slug}>
+                  <button
+                    type="button"
+                    onClick={() => open(project)}
+                    className="group flex w-full flex-col gap-0.5 py-2.5 text-left text-[13px] transition-colors hover:text-[#00875a] sm:flex-row sm:items-baseline sm:justify-between sm:gap-3"
+                  >
+                    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 sm:flex-nowrap">
+                      {!rendered && (
+                        <span
+                          aria-hidden
+                          className="text-[#9a958b] select-none"
+                        >
+                          -
+                        </span>
+                      )}
+                      <span className="font-geist-m text-xs text-[#858076]">
+                        {project.year}
+                      </span>
+                      <strong className="shrink-0 text-[#1c1b18] group-hover:text-[#00875a]">
+                        {project.name}
+                      </strong>
+                      <span className="text-[#55524b] sm:truncate">
+                        {dict.projects.summaries[project.slug]}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-geist-m text-[11px] text-[#00875a]">
+                      projects/{project.slug}.md
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {secondaryProjects.length > 0 && (
+            <div ref={projectsAnchorRef} className="mt-6">
+              {rendered ? (
+                <button
+                  type="button"
+                  onClick={toggleProjects}
+                  aria-expanded={projectsExpanded}
+                  className="rounded border border-[#dad5c9] bg-[#f3f0e8] px-3 py-1.5 font-geist-m text-xs text-[#1c1b18] transition-colors hover:border-[#9a958b] hover:bg-[#eae6dc]"
+                >
+                  {projectsExpanded
+                    ? dict.projects.showLess
+                    : `${dict.projects.showMore} (+${secondaryProjects.length})`}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={toggleProjects}
+                  aria-expanded={projectsExpanded}
+                  className="text-xs text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
+                >
+                  [
+                  {projectsExpanded
+                    ? dict.projects.showLess
+                    : `${dict.projects.showMore} (+${secondaryProjects.length})`}
+                  ]
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* --- 03 Mon parcours --- */}
         <section id="experience" className="mt-12 scroll-mt-24">
           <SectionTitle
             id="experience"
@@ -213,184 +377,30 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
               </li>
             ))}
           </ul>
-        </section>
 
-        {/* --- 03 Mes projets --- */}
-        <section id="projects" className="mt-12 scroll-mt-24">
-          <SectionTitle
-            id="projects"
-            number={dict.projects.number}
-            title={dict.projects.title}
-            rendered={rendered}
-          />
-          <ul className="space-y-8">
-            {visibleProjects.map((project) => {
-              const kind = dict.projects.kinds[project.kind];
-              const description = dict.projects.items[project.slug];
-              const takeaway = dict.projects.takeaways[project.slug];
-
-              return (
-                <li key={project.slug} className="space-y-2">
-                  {rendered ? (
-                    <>
-                      <div className="flex flex-wrap items-baseline gap-x-2">
-                        <h3 className="text-base font-semibold text-[#1c1b18]">
-                          {project.name}
-                        </h3>
-                        <span className="font-geist-m text-xs text-[#858076]">
-                          ({kind} · {project.year})
-                        </span>
-                      </div>
-                      <p className="text-[14.5px] leading-6 text-[#3b3934]">
-                        {description}
-                      </p>
-                      <blockquote className="border-l-2 border-[#d4cfc4] pl-3.5 text-sm leading-6 text-[#55524b] italic">
-                        {takeaway}
-                      </blockquote>
-                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                        {project.tags.map((tag) => (
-                          <code
-                            key={tag}
-                            className="rounded bg-[#eeebe3] px-1.5 py-0.5 font-geist-m text-[11px] text-[#3b3934]"
-                          >
-                            {tag}
-                          </code>
-                        ))}
-                      </div>
-                      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-sm">
-                        {project.live && (
-                          <a
-                            href={project.live}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
-                          >
-                            {dict.projects.seeLive} ↗
-                          </a>
-                        )}
-                        {project.repo ? (
-                          <a
-                            href={project.repo}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
-                          >
-                            {dict.projects.seeCode} ↗
-                          </a>
-                        ) : (
-                          <span className="font-geist-m text-xs text-[#858076]">
-                            {dict.projects.privateRepo}
-                          </span>
-                        )}
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <h3 className="font-bold text-[#1c1b18]">
-                        <span
-                          aria-hidden
-                          className="font-normal text-[#9a958b] select-none"
-                        >
-                          ###{" "}
-                        </span>
-                        {project.name}{" "}
-                        <span className="font-normal text-[#858076]">
-                          ({kind} · {project.year})
-                        </span>
-                      </h3>
-                      <p>{description}</p>
-                      <p className="text-[#55524b]">
-                        <span aria-hidden className="text-[#9a958b] select-none">
-                          &gt;{" "}
-                        </span>
-                        {takeaway}
-                      </p>
-                      <div className="flex flex-wrap gap-1.5 text-xs">
-                        {project.tags.map((tag) => (
-                          <code
-                            key={tag}
-                            className="rounded bg-[#eeebe3] px-1.5 py-0.5 text-[#3b3934]"
-                          >
-                            `{tag}`
-                          </code>
-                        ))}
-                      </div>
-                      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                        <span aria-hidden className="text-[#9a958b] select-none">
-                          -
-                        </span>
-                        {project.live && (
-                          <span>
-                            <span className="text-[#9a958b]">[</span>
-                            <a
-                              href={project.live}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
-                            >
-                              {dict.projects.seeLive}
-                            </a>
-                            <span className="text-[#9a958b]">
-                              ]({formatShortUrl(project.live)})
-                            </span>
-                          </span>
-                        )}
-                        {project.repo ? (
-                          <span>
-                            <span className="text-[#9a958b]">[</span>
-                            <a
-                              href={project.repo}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
-                            >
-                              {dict.projects.seeCode}
-                            </a>
-                            <span className="text-[#9a958b]">
-                              ]({formatShortUrl(project.repo)})
-                            </span>
-                          </span>
-                        ) : (
-                          <span className="text-[#858076]">
-                            ({dict.projects.privateRepo})
-                          </span>
-                        )}
-                      </p>
-                    </>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          {hiddenProjectsCount > 0 && (
-            <div ref={projectsAnchorRef} className="mt-6">
-              {rendered ? (
-                <button
-                  type="button"
-                  onClick={toggleProjects}
-                  aria-expanded={projectsExpanded}
-                  className="rounded border border-[#dad5c9] bg-[#f3f0e8] px-3 py-1.5 font-geist-m text-xs text-[#1c1b18] transition-colors hover:border-[#9a958b] hover:bg-[#eae6dc]"
+          <div className="mt-6">
+            {rendered ? (
+              <a
+                href={site.cvPath}
+                download="Thomas_Gendron_CV_2026.pdf"
+                className="inline-block rounded-md border border-[#c9c3b6] bg-[#f3f0e8] px-3.5 py-1.5 font-geist-m text-xs font-medium text-[#1c1b18] transition-colors hover:border-[#8f897d] hover:bg-[#eae6dc]"
+              >
+                {dict.contact.cvButton} ↗
+              </a>
+            ) : (
+              <p className="text-[13px]">
+                <span className="text-[#9a958b]">- [</span>
+                <a
+                  href={site.cvPath}
+                  download="Thomas_Gendron_CV_2026.pdf"
+                  className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
                 >
-                  {projectsExpanded
-                    ? dict.projects.showLess
-                    : `${dict.projects.showMore} (+${hiddenProjectsCount})`}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={toggleProjects}
-                  aria-expanded={projectsExpanded}
-                  className="text-xs text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
-                >
-                  [
-                  {projectsExpanded
-                    ? dict.projects.showLess
-                    : `${dict.projects.showMore} (+${hiddenProjectsCount})`}
-                  ]
-                </button>
-              )}
-            </div>
-          )}
+                  {dict.contact.cvButton}
+                </a>
+                <span className="text-[#9a958b]">]({site.cvPath})</span>
+              </p>
+            )}
+          </div>
         </section>
 
         {/* --- 04 Plus personnel (Photos) --- */}
@@ -554,6 +564,160 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
           </p>
         </footer>
       </article>
+
+      {/* Panneau projects/<slug>.md : bottom-sheet plein écran mobile, centré desktop */}
+      <dialog
+        ref={dialogRef}
+        onClose={handleClose}
+        aria-labelledby="md-project-title"
+        {...({ closedby: "any" } as Record<string, string>)}
+        className="m-0 mt-auto h-[94dvh] max-h-[94dvh] w-dvw max-w-none overflow-hidden rounded-t-xl border-0 bg-transparent p-0 backdrop:bg-[#1c1b18]/55 backdrop:backdrop-blur-[2px] sm:m-auto sm:h-auto sm:max-h-[90dvh] sm:w-[min(860px,calc(100vw-32px))] sm:rounded-lg sm:overflow-visible"
+      >
+        {selected && (
+          <div
+            className={cn(
+              "flex h-full flex-col overflow-hidden rounded-t-xl border-t border-[#dad5c9] bg-[#faf9f6] text-[#1c1b18] sm:h-auto sm:max-h-[90dvh] sm:rounded-lg sm:border sm:shadow-2xl",
+              rendered ? "font-geist" : "font-geist-m",
+            )}
+          >
+            <div
+              {...swipeCloseProps}
+              className="flex shrink-0 flex-col border-b border-[#e6e2d8] bg-[#f3f0e8] px-4 pt-2 pb-2.5 font-geist-m text-xs sm:flex-row sm:items-center sm:justify-between sm:py-2.5"
+            >
+              <span
+                aria-hidden
+                className="mx-auto mb-2 h-1 w-9 rounded-full bg-[#c9c3b6] sm:hidden"
+              />
+              <div className="flex items-center justify-between gap-3 sm:w-full">
+                <span className="truncate font-semibold text-[#1c1b18]">
+                  projects/{selected.slug}.md
+                </span>
+                <button
+                  type="button"
+                  onClick={close}
+                  autoFocus
+                  aria-label={dict.projects.close}
+                  className="rounded border border-[#dad5c9] bg-[#faf9f6] px-2.5 py-1 text-[11px] text-[#1c1b18] transition-colors hover:bg-[#eeebe3] sm:px-2 sm:py-0.5"
+                >
+                  [×]
+                </button>
+              </div>
+            </div>
+
+            <div
+              className={cn(
+                "grow space-y-4 overflow-y-auto p-4 sm:p-5",
+                rendered ? "text-[14.5px] leading-6" : "text-[13px] leading-6",
+              )}
+            >
+              {rendered ? (
+                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#e6e2d8] pb-2">
+                  <h1
+                    id="md-project-title"
+                    className="text-xl font-semibold text-[#1c1b18] sm:text-2xl"
+                  >
+                    {selected.name}
+                  </h1>
+                  <span className="font-geist-m text-xs text-[#858076]">
+                    {dict.projects.kinds[selected.kind]} · {selected.year}
+                  </span>
+                </div>
+              ) : (
+                <>
+                  <pre className="overflow-x-auto rounded border border-[#e6e2d8] bg-[#f3f0e8] p-3 text-xs text-[#4a4740]">
+                    {`---
+slug: ${selected.slug}
+year: ${selected.year}
+kind: ${selected.kind}
+stack: [${selected.tags.join(", ")}]
+---`}
+                  </pre>
+                  <h1
+                    id="md-project-title"
+                    className="text-lg font-bold text-[#1c1b18]"
+                  >
+                    <span
+                      aria-hidden
+                      className="font-normal text-[#9a958b] select-none"
+                    >
+                      #{" "}
+                    </span>
+                    {selected.name}
+                  </h1>
+                </>
+              )}
+
+              {selected.media && (
+                <ProjectGallery
+                  key={selected.slug}
+                  project={selected}
+                  locale={locale}
+                  skin="markdown"
+                  labels={dict.projects}
+                />
+              )}
+
+              <p className="text-[#262521]">
+                {dict.projects.items[selected.slug]}
+              </p>
+
+              <blockquote className="border-l-2 border-[#00875a] pl-3.5 text-[#55524b] italic">
+                {!rendered && (
+                  <span
+                    aria-hidden
+                    className="not-italic text-[#9a958b] select-none"
+                  >
+                    &gt;{" "}
+                  </span>
+                )}
+                {dict.projects.takeaways[selected.slug]}
+              </blockquote>
+
+              <div className="flex flex-wrap gap-1.5">
+                {selected.tags.map((tag) => (
+                  <code
+                    key={tag}
+                    className="rounded bg-[#eeebe3] px-1.5 py-0.5 font-geist-m text-xs text-[#3b3934]"
+                  >
+                    {rendered ? tag : `\`${tag}\``}
+                  </code>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex shrink-0 flex-wrap items-center gap-4 border-t border-[#e6e2d8] bg-[#f3f0e8] px-4 pt-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] font-geist-m text-xs sm:px-5 sm:py-3">
+              {selected.live && (
+                <a
+                  href={selected.live}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
+                >
+                  {rendered
+                    ? `${dict.projects.seeLive} ↗`
+                    : `[${dict.projects.seeLive}](${formatShortUrl(selected.live)})`}
+                </a>
+              )}
+              {selected.repo ? (
+                <a
+                  href={selected.repo}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
+                >
+                  {rendered
+                    ? `${dict.projects.seeCode} ↗`
+                    : `[${dict.projects.seeCode}](${formatShortUrl(selected.repo)})`}
+                </a>
+              ) : (
+                <span className="text-[#858076]">
+                  {dict.projects.privateRepo}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+      </dialog>
     </div>
   );
 }

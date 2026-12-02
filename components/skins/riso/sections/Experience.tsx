@@ -1,7 +1,9 @@
 import { SectionHeading } from "../SectionHeading";
 import { Reveal } from "../fx/Reveal";
+import { ButtonLink } from "../ui/button";
 import type { Dictionary, Locale } from "@/content/i18n";
 import { experience } from "@/content/experience";
+import { site } from "@/content/site";
 
 export function Experience({
   dict,
@@ -36,7 +38,7 @@ export function Experience({
                     <h3 className="display-title text-2xl md:text-4xl">
                       {entry.title[locale]}
                     </h3>
-                    <p className="mt-2 max-w-xl text-sm leading-relaxed opacity-80">
+                    <p className="mt-2 max-w-xl text-sm leading-relaxed opacity-85">
                       {entry.description[locale]}
                     </p>
                   </div>
@@ -54,6 +56,16 @@ export function Experience({
             </li>
           ))}
         </ol>
+
+        <div className="mt-10">
+          <ButtonLink
+            href={site.cvPath}
+            download="Thomas_Gendron_CV_2026.pdf"
+            variant="paper"
+          >
+            {dict.contact.cvButton} ↗
+          </ButtonLink>
+        </div>
       </div>
     </section>
   );

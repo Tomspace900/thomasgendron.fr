@@ -26,8 +26,8 @@ export const experience: ExperienceEntry[] = [
     },
     period: { fr: "Depuis 2024", en: "Since 2024" },
     description: {
-      fr: "Stage de fin d'études, puis CDI. Applications internes et B2B avec un trafic important de données éditoriales et techniques. Contexte médiatique exigeant (live, ARCOM…) et architectures complexes.",
-      en: "Final-year internship, then a permanent role. Internal and B2B applications handling heavy editorial and technical data traffic. A demanding broadcast context (live, regulatory constraints…) and complex architectures.",
+      fr: "Stage de fin d'études puis CDI : applications internes et B2B à fort trafic éditorial dans un contexte broadcast exigeant (live, ARCOM).",
+      en: "Final-year internship turned full-time role: high-traffic internal and B2B apps in a demanding broadcast environment (live, regulatory constraints).",
     },
   },
   {
@@ -40,8 +40,8 @@ export const experience: ExperienceEntry[] = [
     place: { fr: "EFREI Paris, Villejuif", en: "EFREI Paris, France" },
     period: { fr: "2021 - 2024", en: "2021 - 2024" },
     description: {
-      fr: "Cycle ingénieur en informatique. Cursus en anglais.",
-      en: "Engineering programme in computer science, taught in English.",
+      fr: "Cycle ingénieur en informatique, cursus suivi en anglais.",
+      en: "Computer science engineering degree, taught in English.",
     },
   },
   {
@@ -54,8 +54,8 @@ export const experience: ExperienceEntry[] = [
     place: { fr: "Maisons du Monde, Paris", en: "Maisons du Monde, Paris" },
     period: { fr: "2023", en: "2023" },
     description: {
-      fr: "Stage de six mois de développement front-end sur un produit e-commerce à grande audience. Première expérience en entreprise.",
-      en: "A six-month front-end internship on a high-traffic e-commerce product. My first experience in a company.",
+      fr: "Stage de six mois en front-end sur un produit e-commerce à grande audience.",
+      en: "Six-month front-end internship on a high-traffic e-commerce platform.",
     },
   },
   {
@@ -88,8 +88,8 @@ export const experience: ExperienceEntry[] = [
     },
     period: { fr: "2018 - 2020", en: "2018 - 2020" },
     description: {
-      fr: "Métrologie, matériaux, électronique, chimie… Mes premières lignes de code au service de la physique.",
-      en: "Metrology, materials, electronics, chemistry… My first lines of code, in the service of physics.",
+      fr: "Métrologie, matériaux, électronique et mes premières lignes de code au service de la physique.",
+      en: "Metrology, materials, electronics, and my first lines of code in the service of physics.",
     },
   },
 ];

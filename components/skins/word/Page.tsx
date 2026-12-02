@@ -42,9 +42,13 @@ export function Page({ dict, locale, personas }: PageProps) {
           </div>
         </section>
 
-        {/* --- À propos --- */}
+        {/* --- 1. En bref --- */}
         <section>
-          <DocHeading id="about" number={dict.about.number} title={dict.about.title} />
+          <DocHeading
+            id="about"
+            number={dict.about.number}
+            title={dict.about.title}
+          />
           {dict.about.body.map((paragraph, i) => (
             <p key={i} className="mb-2 text-justify indent-8 last:mb-0">
               {paragraph}
@@ -52,7 +56,17 @@ export function Page({ dict, locale, personas }: PageProps) {
           ))}
         </section>
 
-        {/* --- Parcours --- */}
+        {/* --- 2. Projets --- */}
+        <section>
+          <DocHeading
+            id="projects"
+            number={dict.projects.number}
+            title={dict.projects.title}
+          />
+          <ProjectsList dict={dict} locale={locale} />
+        </section>
+
+        {/* --- 3. Parcours --- */}
         <section>
           <DocHeading
             id="experience"
@@ -88,25 +102,29 @@ export function Page({ dict, locale, personas }: PageProps) {
               </tbody>
             </table>
           </div>
+          <p className="mt-3 text-[14px]">
+            <a
+              href={site.cvPath}
+              download="Thomas_Gendron_CV_2026.pdf"
+              className="word-link"
+            >
+              {dict.contact.cvButton}
+            </a>{" "}
+            <span className="text-[13px] italic">(.pdf, 1 page)</span>
+          </p>
         </section>
 
-        {/* --- Projets --- */}
+        {/* --- 4. Photos : collage brut, images collées, tailles libres --- */}
         <section>
           <DocHeading
-            id="projects"
-            number={dict.projects.number}
-            title={dict.projects.title}
+            id="photos"
+            number={dict.photos.number}
+            title={dict.photos.title}
           />
-          <ProjectsList dict={dict} />
-        </section>
-
-        {/* --- Photos : collage brut, images collées, tailles libres --- */}
-        <section>
-          <DocHeading id="photos" number={dict.photos.number} title={dict.photos.title} />
           <PhotoCollage dict={dict} locale={locale} />
         </section>
 
-        {/* --- Le mot de la fin, écrit d'après la visite --- */}
+        {/* --- 5. Le mot de la fin, écrit d'après la visite --- */}
         <section>
           <DocHeading
             id="debrief"
@@ -116,9 +134,13 @@ export function Page({ dict, locale, personas }: PageProps) {
           <Debrief dict={dict} />
         </section>
 
-        {/* --- Contact --- */}
+        {/* --- 6. Contact --- */}
         <section>
-          <DocHeading id="contact" number={dict.contact.number} title={dict.contact.title} />
+          <DocHeading
+            id="contact"
+            number={dict.contact.number}
+            title={dict.contact.title}
+          />
           <p>{dict.contact.catch}</p>
           <ul className="mt-2 list-disc pl-8">
             <li className="mb-1">

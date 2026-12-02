@@ -1,7 +1,7 @@
 import { Hero } from "./sections/Hero";
 import { About } from "./sections/About";
-import { Experience } from "./sections/Experience";
 import { Projects } from "./sections/Projects";
+import { Experience } from "./sections/Experience";
 import { Photos } from "./sections/Photos";
 import { Debrief } from "./sections/Debrief";
 import { Contact } from "./sections/Contact";
@@ -12,8 +12,8 @@ export function Page({ dict, locale, personas }: PageProps) {
     <>
       <Hero dict={dict} />
       <About dict={dict} />
+      <Projects dict={dict} locale={locale} />
       <Experience dict={dict} locale={locale} />
-      <Projects dict={dict} />
       <Photos dict={dict} locale={locale} />
       <Debrief dict={dict} />
       <Contact dict={dict} personas={personas} />

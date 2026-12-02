@@ -33,6 +33,16 @@ export type Dictionary = {
     clippy: string;
     figure: string;
     switching: string;
+    propertiesTitle: string;
+    propertiesButton: string;
+    tabGeneral: string;
+    tabPreview: string;
+    tabTech: string;
+    noteLabel: string;
+    stackLabel: string;
+    repoLabel: string;
+    urlLabel: string;
+    okButton: string;
   };
   /** Chrome du skin markdown (lecteur .md épuré) */
   markdown: {
@@ -71,11 +81,18 @@ export type Dictionary = {
     seeCode: string;
     seeLive: string;
     privateRepo: string;
+    close: string;
+    prevImage: string;
+    nextImage: string;
+    zoomImage: string;
+    captures: string;
     kinds: Record<ProjectKind, string>;
-    /** Dépli de la liste sur mobile, où seuls les premiers projets s'affichent */
+    /** Dépli des projets secondaires sous les 4 phares */
     showMore: string;
     showLess: string;
-    /** Ce que fait le projet */
+    /** Accroche courte (1 phrase) affichée sur la carte et les lignes compactes */
+    summaries: Record<ProjectSlug, string>;
+    /** Description complète dans la fiche détail */
     items: Record<ProjectSlug, string>;
     /** Ce qu'il a appris ou prouvé - la voix perso, pas la fiche produit */
     takeaways: Record<ProjectSlug, string>;

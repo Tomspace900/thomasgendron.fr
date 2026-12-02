@@ -232,7 +232,7 @@ export function ConciergeProvider({
       },
       { threshold: 0.35 },
     );
-    for (const id of ["top", "about", "experience", "projects", "photos", "debrief", "contact"]) {
+    for (const id of ["top", "about", "projects", "experience", "photos", "debrief", "contact"]) {
       const el = document.getElementById(id);
       if (el) observer.observe(el);
     }

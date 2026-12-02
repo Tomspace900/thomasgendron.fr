@@ -1,7 +1,14 @@
 import { SectionShell } from "../SectionShell";
-import { CompassIcon, BriefcaseIcon, GraduationIcon } from "../ui/icons";
+import { ButtonLink } from "../ui/button";
+import {
+  CompassIcon,
+  BriefcaseIcon,
+  GraduationIcon,
+  ArrowUpRightIcon,
+} from "../ui/icons";
 import type { Dictionary, Locale } from "@/content/i18n";
 import { experience } from "@/content/experience";
+import { site } from "@/content/site";
 
 export function Experience({
   dict,
@@ -44,6 +51,18 @@ export function Experience({
           </li>
         ))}
       </ol>
+
+      <div className="mt-8">
+        <ButtonLink
+          href={site.cvPath}
+          download="Thomas_Gendron_CV_2026.pdf"
+          variant="outline"
+          size="sm"
+        >
+          {dict.contact.cvButton}
+          <ArrowUpRightIcon size={14} />
+        </ButtonLink>
+      </div>
     </SectionShell>
   );
 }

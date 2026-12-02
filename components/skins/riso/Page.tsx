@@ -1,7 +1,7 @@
 import { Hero } from "./sections/Hero";
 import { About } from "./sections/About";
-import { Experience } from "./sections/Experience";
 import { Projects } from "./sections/Projects";
+import { Experience } from "./sections/Experience";
 import { Photos } from "./sections/Photos";
 import { Debrief } from "./sections/Debrief";
 import { Contact } from "./sections/Contact";
@@ -14,11 +14,11 @@ export function Page({ dict, locale, personas }: PageProps) {
       <Hero dict={dict} />
       <InkWipe from="bg-rose" to="bg-paper" />
       <About dict={dict} />
-      <InkWipe from="bg-paper" to="bg-blue" />
+      <InkWipe from="bg-paper" to="bg-sun" />
+      <Projects dict={dict} locale={locale} />
+      <InkWipe from="bg-sun" to="bg-blue" />
       <Experience dict={dict} locale={locale} />
-      <InkWipe from="bg-blue" to="bg-sun" />
-      <Projects dict={dict} />
-      <InkWipe from="bg-sun" to="bg-paper" />
+      <InkWipe from="bg-blue" to="bg-paper" />
       <Photos dict={dict} locale={locale} />
       <InkWipe from="bg-paper" to="bg-leaf" />
       <Debrief dict={dict} />

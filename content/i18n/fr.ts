@@ -43,6 +43,16 @@ export const fr = {
       "Il semble que vous essayiez de recruter un développeur full-stack. Voulez-vous de l'aide ?",
     figure: "Figure",
     switching: "Changement d'affichage en cours…",
+    propertiesTitle: "Propriétés de",
+    propertiesButton: "Propriétés…",
+    tabGeneral: "Général",
+    tabPreview: "Aperçu",
+    tabTech: "Technique",
+    noteLabel: "Note",
+    stackLabel: "Stack",
+    repoLabel: "Dépôt",
+    urlLabel: "URL",
+    okButton: "OK",
   },
   markdown: {
     fileName: "thomasgendron.md",
@@ -68,21 +78,22 @@ export const fr = {
     number: "01",
     title: "En bref",
     body: [
-      "Passionné par la physique et les sciences en général. J'ai découvert l'informatique via son utilisation dans l'analyse scientifique d'abord, et j'y ai pris goût.",
-      "Aujourd'hui ingénieur full-stack chez Canal+, en CDI après mon stage de fin d'études. Au quotidien je travaille sur des applications et architectures complexes : TypeScript, React, Nest, Kube, AWS, Jenkins…",
-      "En perso : j'aime accompagner un projet sur toutes ses étapes, de l'idée de base jusqu'à la production, en expérimentant des technos à chaque fois ; c'est là que j'apprends le plus vite.",
+      "Je suis ingénieur full-stack chez Canal+ en semaine, et le reste du temps j'aime me prendre la tête pour donner vie à des idées de toutes sortes, qui vont rarement au bout c'est vrai, mais où j'apprends énormément.",
+      "J'ai donc un tiroir bien rempli de projets jamais finis. Malgré tout, avec l'aide d'un bon nombre d'expressos sans sucre, quelques-uns ont fini par trouver de vrais utilisateurs, et non, ce n'est pas uniquement ma mère pour me faire plaisir !",
+      "À côté de ça, il me reste encore un peu de temps pour mes premières amours : hésiter entre le documentaire ARTE sur l'épopée Cassini-Huygens et celui sur la migration des gnous au Serengeti, cuisiner un butter chicken, ou réserver un billet vers n'importe où sur ce globe où je ne suis pas encore allé.",
     ],
   },
-  experience: {
-    number: "02",
-    title: "Mon parcours",
-  },
   projects: {
-    number: "03",
+    number: "02",
     title: "Mes projets",
     seeCode: "Voir le code",
     seeLive: "Voir en ligne",
     privateRepo: "Repo privé",
+    close: "Fermer",
+    prevImage: "Capture précédente",
+    nextImage: "Capture suivante",
+    zoomImage: "Voir en grand",
+    captures: "captures",
     kinds: {
       perso: "Perso",
       pro: "Pro",
@@ -90,6 +101,24 @@ export const fr = {
     },
     showMore: "Voir plus de projets",
     showLess: "En voir moins",
+    summaries: {
+      geodoku:
+        "Puzzle géographique quotidien en grille 3×3 : croiser des critères pour trouver neuf pays valides, généré automatiquement chaque matin.",
+      "phase-diversity":
+        "Interface web pour piloter un algorithme Python d'optique adaptative et visualiser la reconstruction du front d'onde.",
+      cooked:
+        "Copilote culinaire vocal sur mobile : dicter ses courses et son frigo pour obtenir des recettes adaptées d'un repas à l'autre.",
+      budgette:
+        "Suivi multi-comptes sans tableur : synchro bancaire ou CSV, catégorisation automatique des dépenses et projections.",
+      sesame:
+        "Coffre-fort perso qui centralise achats, garanties et voyages depuis la boîte mail.",
+      "revision-droit":
+        "PWA mobile qui transforme un PDF de notes de cours en fiches, quiz et tuteur IA.",
+      tomato:
+        "Suivi d'objets perdus par QR code avec messagerie instantanée sans compte.",
+      opheli:
+        "Dématérialisation des ordonnances médicales entre médecin, patient, pharmacien et mutuelle.",
+    },
     items: {
       geodoku:
         "Puzzle géographique quotidien : une grille de 3×3 pays à remplir en croisant des critères. Algorithmes de génération et planification des grilles autonomes côté serveur. UI/UX, référencement, monitoring, etc.",
@@ -126,6 +155,10 @@ export const fr = {
       opheli:
         "Mon plus vieux projet ici, le premier mené jusqu'au bout : vidéo de communication, données de santé. Pas destiné à la production mais très formateur.",
     },
+  },
+  experience: {
+    number: "03",
+    title: "Mon parcours",
   },
   photos: {
     number: "04",

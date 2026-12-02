@@ -5,6 +5,7 @@ export function Header({ dict, locale }: HeaderProps) {
   const nav = [
     { href: "#about", label: dict.about.title },
     { href: "#projects", label: dict.projects.title },
+    { href: "#experience", label: dict.experience.title },
     { href: "#photos", label: dict.photos.title.split(",")[0] },
     { href: "#contact", label: dict.contact.title },
   ];

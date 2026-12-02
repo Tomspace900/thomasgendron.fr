@@ -35,6 +35,16 @@ export const en = {
       "It looks like you're trying to hire a full-stack developer. Would you like help?",
     figure: "Figure",
     switching: "Switching view, please wait…",
+    propertiesTitle: "Properties:",
+    propertiesButton: "Properties…",
+    tabGeneral: "General",
+    tabPreview: "Preview",
+    tabTech: "Technical",
+    noteLabel: "Note",
+    stackLabel: "Stack",
+    repoLabel: "Repository",
+    urlLabel: "URL",
+    okButton: "OK",
   },
   markdown: {
     fileName: "thomasgendron.md",
@@ -60,21 +70,22 @@ export const en = {
     number: "01",
     title: "In short",
     body: [
-      "Hooked on physics and science in general. I discovered programming through its use in scientific analysis first, and got a taste for it.",
-      "Today a full-stack engineer at Canal+, on a permanent contract after my final-year internship. Day to day I work on complex applications and architectures: TypeScript, React, Nest, Kube, AWS, Jenkins…",
-      "On my own time: I like following a project through every stage, from the first idea all the way to production, experimenting with new tech each time; that's where I learn fastest.",
+      "I'm a full-stack engineer at Canal+ on weekdays, and the rest of the time I love wracking my brain to bring all sorts of ideas to life. They rarely make it to the finish line, I'll admit, but I learn a ton along the way.",
+      "So I have a well-stocked drawer of unfinished side projects. Still, fuelled by a fair amount of unsweetened espressos, a few actually made it to real users, and no, not just my mum being polite!",
+      "Outside of that, I still find time for my first loves: torn between an ARTE documentary on the Cassini-Huygens mission and one on the wildebeest migration in the Serengeti, cooking a butter chicken, or booking a ticket to anywhere on this huge globe I haven't been yet.",
     ],
   },
-  experience: {
-    number: "02",
-    title: "My path",
-  },
   projects: {
-    number: "03",
+    number: "02",
     title: "My projects",
     seeCode: "View code",
     seeLive: "View live",
     privateRepo: "Private repo",
+    close: "Close",
+    prevImage: "Previous screenshot",
+    nextImage: "Next screenshot",
+    zoomImage: "View full screen",
+    captures: "screenshots",
     kinds: {
       perso: "Personal",
       pro: "Work",
@@ -82,6 +93,24 @@ export const en = {
     },
     showMore: "Show more projects",
     showLess: "Show fewer",
+    summaries: {
+      geodoku:
+        "Daily 3×3 geographic grid puzzle: cross criteria to find nine valid countries, generated automatically every morning.",
+      "phase-diversity":
+        "Web interface wrapping an adaptive-optics Python algorithm to visualise wavefront reconstruction.",
+      cooked:
+        "Voice-first mobile cooking copilot: dictate groceries and fridge contents for tailored recipes with memory across meals.",
+      budgette:
+        "Multi-account tracker without spreadsheets: bank sync or CSV imports, automatic categorisation and projections.",
+      sesame:
+        "Personal vault extracting purchases, warranties and trips directly from your inbox.",
+      "revision-droit":
+        "Mobile-first PWA turning a lecture-notes PDF into study sheets, quizzes and an AI tutor.",
+      tomato:
+        "Lost-and-found tracking via QR codes with account-free instant messaging.",
+      opheli:
+        "Four-party digital medical prescriptions connecting doctor, patient, pharmacist and insurer.",
+    },
     items: {
       geodoku:
         "Daily geographic puzzle: a 3×3 grid of countries to fill by crossing criteria. Self-running grid generation and scheduling algorithms server-side. UI/UX, SEO, monitoring, and the rest.",
@@ -118,6 +147,10 @@ export const en = {
       opheli:
         "My oldest project here, the first I saw through to the end: launch video, health data. Never meant for production, but a real education.",
     },
+  },
+  experience: {
+    number: "03",
+    title: "My path",
   },
   photos: {
     number: "04",

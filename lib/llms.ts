@@ -17,17 +17,10 @@ export function buildLlmsTxt(locale: Locale = "fr"): string {
     "",
     `> ${dict.meta.description}`,
     "",
-    `## ${dict.about.title}`,
+    `## ${dict.about.number} - ${dict.about.title}`,
     "",
     ...dict.about.body.flatMap((p) => [p, ""]),
-    `## ${dict.experience.title}`,
-    "",
-    ...experience.map(
-      (e) =>
-        `- **${e.title[locale]}** - ${e.place[locale]} (${e.period[locale]}): ${e.description[locale]}`,
-    ),
-    "",
-    `## ${dict.projects.title}`,
+    `## ${dict.projects.number} - ${dict.projects.title}`,
     "",
     ...projects.map((p) => {
       const kind = dict.projects.kinds[p.kind];
@@ -41,7 +34,14 @@ export function buildLlmsTxt(locale: Locale = "fr"): string {
       return `- **${p.name}** (${kind}, ${p.year} | ${tags}): ${desc} ${takeaway} (${links.join(" · ")})`;
     }),
     "",
-    `## ${dict.contact.title}`,
+    `## ${dict.experience.number} - ${dict.experience.title}`,
+    "",
+    ...experience.map(
+      (e) =>
+        `- **${e.title[locale]}** - ${e.place[locale]} (${e.period[locale]}): ${e.description[locale]}`,
+    ),
+    "",
+    `## ${dict.contact.number} - ${dict.contact.title}`,
     "",
     `- ${fr ? "Site" : "Website"}: ${site.url}`,
     `- Email: ${site.email}`,
