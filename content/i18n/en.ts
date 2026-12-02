@@ -87,9 +87,11 @@ export const en = {
     zoomImage: "View full screen",
     captures: "screenshots",
     kinds: {
+      public: "Public",
+      pro: "Pro",
       perso: "Personal",
-      pro: "Work",
       scolaire: "School",
+      archive: "Archived",
     },
     showMore: "Show more projects",
     showLess: "Show fewer",
@@ -135,7 +137,7 @@ export const en = {
       "phase-diversity":
         "Built for my father, an astronomer. It isn't in production, but astrophysicists use it locally for their research.",
       cooked:
-        "Built to be used with flour on your hands. A real playground around voice interfaces and conversational memory.",
+        "Built to be used with flour on your hands. Still under construction with plans to open it up later: a real playground around voice interfaces and conversational memory.",
       budgette:
         "Born out of spreadsheet fatigue. Learned a lot about bank aggregation and modelling financial flows.",
       tomato:

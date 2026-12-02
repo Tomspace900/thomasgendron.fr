@@ -29,6 +29,9 @@ export function buildLlmsTxt(locale: Locale = "fr"): string {
       if (p.live) links.push(`[${dict.projects.seeLive}](${p.live})`);
       if (p.repo) links.push(`[${dict.projects.seeCode}](${p.repo})`);
       else links.push(dict.projects.privateRepo);
+      if (p.extraLink) {
+        links.push(`[${p.extraLink.label[locale]}](${p.extraLink.href})`);
+      }
       const desc = dict.projects.items[p.slug];
       const takeaway = dict.projects.takeaways[p.slug];
       return `- **${p.name}** (${kind}, ${p.year} | ${tags}): ${desc} ${takeaway} (${links.join(" · ")})`;

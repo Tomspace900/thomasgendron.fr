@@ -88,8 +88,8 @@ export function Projects({
                 className="group flex w-full flex-col gap-0.5 px-4 py-3.5 text-left transition-colors hover:bg-c-bg sm:flex-row sm:items-center sm:justify-between sm:gap-4"
               >
                 <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5 sm:flex-nowrap">
-                  <span className="font-geist-m text-xs text-c-muted">
-                    {project.year}
+                  <span className="font-geist-m text-xs whitespace-nowrap text-c-muted">
+                    {dict.projects.kinds[project.kind]} · {project.year}
                   </span>
                   <span className="shrink-0 text-sm font-medium">
                     {project.name}
@@ -221,6 +221,18 @@ export function Projects({
                   <LockIcon size={14} />
                   {dict.projects.privateRepo}
                 </span>
+              )}
+              {selected.extraLink && (
+                <ButtonLink
+                  href={selected.extraLink.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  variant="outline"
+                  size="sm"
+                >
+                  {selected.extraLink.label[locale]}
+                  <ArrowUpRightIcon size={14} />
+                </ButtonLink>
               )}
             </div>
           </div>

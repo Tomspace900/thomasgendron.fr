@@ -271,8 +271,8 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
                           -
                         </span>
                       )}
-                      <span className="font-geist-m text-xs text-[#858076]">
-                        {project.year}
+                      <span className="font-geist-m text-xs whitespace-nowrap text-[#858076]">
+                        {dict.projects.kinds[project.kind]} · {project.year}
                       </span>
                       <strong className="shrink-0 text-[#1c1b18] group-hover:text-[#00875a]">
                         {project.name}
@@ -713,6 +713,18 @@ stack: [${selected.tags.join(", ")}]
                 <span className="text-[#858076]">
                   {dict.projects.privateRepo}
                 </span>
+              )}
+              {selected.extraLink && (
+                <a
+                  href={selected.extraLink.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
+                >
+                  {rendered
+                    ? `${selected.extraLink.label[locale]} ↗`
+                    : `[${selected.extraLink.label[locale]}](${formatShortUrl(selected.extraLink.href)})`}
+                </a>
               )}
             </div>
           </div>

@@ -21,7 +21,7 @@ export type ProjectSlug = (typeof PROJECT_SLUGS)[number];
 /** Nombre de projets phares affichés en vitrine avant « Voir plus de projets ». */
 export const FEATURED_PROJECTS_COUNT = 4;
 
-export type ProjectKind = "perso" | "pro" | "scolaire";
+export type ProjectKind = "public" | "pro" | "perso" | "scolaire" | "archive";
 
 export type ProjectAsset = {
   src: string;
@@ -45,6 +45,11 @@ export type ProjectMedia = {
   slides: ProjectSlide[];
 };
 
+export type ProjectExtraLink = {
+  href: string;
+  label: Record<Locale, string>;
+};
+
 export type Project = {
   slug: ProjectSlug;
   name: string;
@@ -54,6 +59,7 @@ export type Project = {
   media?: ProjectMedia;
   repo?: string;
   live?: string;
+  extraLink?: ProjectExtraLink;
 };
 
 type SlideSpec = [
@@ -81,7 +87,7 @@ export const projects: Project[] = [
     slug: "geodoku",
     name: "Geodoku",
     year: "2026",
-    kind: "perso",
+    kind: "public",
     tags: ["React", "Convex", "PostHog"],
     media: {
       coverDesktop: {
@@ -139,7 +145,13 @@ export const projects: Project[] = [
       ]),
     },
     repo: "https://github.com/Tomspace900/phase-diversity-monorepo",
-    live: "https://www.phase-diversity.thomasgendron.fr/",
+    extraLink: {
+      href: "https://github.com/ricogendron/phase-diversity",
+      label: {
+        fr: "Algorithme initial",
+        en: "Original algorithm",
+      },
+    },
   },
   {
     slug: "cooked",
@@ -174,6 +186,7 @@ export const projects: Project[] = [
         1741,
       ),
     },
+    repo: "https://github.com/Tomspace900/cooked",
   },
   {
     slug: "budgette",
@@ -213,7 +226,7 @@ export const projects: Project[] = [
     slug: "sesame",
     name: "Sésame",
     year: "2026",
-    kind: "perso",
+    kind: "archive",
     tags: ["React 19", "Supabase", "Gemini"],
     repo: "https://github.com/Tomspace900/sesame",
   },
@@ -237,7 +250,7 @@ export const projects: Project[] = [
     slug: "opheli",
     name: "Opheli",
     year: "2022",
-    kind: "scolaire",
+    kind: "archive",
     tags: ["React", "Express", "Mailing"],
     repo: "https://github.com/Tomspace900/opheli",
   },

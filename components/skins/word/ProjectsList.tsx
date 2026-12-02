@@ -87,7 +87,10 @@ export function ProjectsList({
                       className="word-link text-left font-bold"
                     >
                       <span className="word-typo">{project.name}</span>
-                    </button>
+                    </button>{" "}
+                    <span className="text-[11px] font-normal italic text-black/70">
+                      ({dict.projects.kinds[project.kind].toLowerCase()})
+                    </span>
                   </td>
                   <td className="border border-black px-2 py-1.5">
                     {dict.projects.summaries[project.slug]}
@@ -220,7 +223,7 @@ export function ProjectsList({
                 )}
 
                 {activeTab === "tech" && (
-                  <dl className="grid grid-cols-[90px_1fr] gap-y-2 text-xs">
+                  <dl className="grid grid-cols-[minmax(90px,auto)_1fr] gap-x-3 gap-y-2 text-xs">
                     <dt className="font-bold">{dict.word.stackLabel} :</dt>
                     <dd>{selected.tags.join(", ")}</dd>
                     <dt className="font-bold">{dict.word.repoLabel} :</dt>
@@ -253,6 +256,23 @@ export function ProjectsList({
                         "-"
                       )}
                     </dd>
+                    {selected.extraLink && (
+                      <>
+                        <dt className="font-bold">
+                          {selected.extraLink.label[locale]} :
+                        </dt>
+                        <dd className="break-all">
+                          <a
+                            href={selected.extraLink.href}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="word-link"
+                          >
+                            {selected.extraLink.href}
+                          </a>
+                        </dd>
+                      </>
+                    )}
                   </dl>
                 )}
               </div>
@@ -278,6 +298,16 @@ export function ProjectsList({
                   className="w95-btn text-black no-underline"
                 >
                   {dict.projects.seeCode}…
+                </a>
+              )}
+              {selected.extraLink && (
+                <a
+                  href={selected.extraLink.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w95-btn text-black no-underline"
+                >
+                  {selected.extraLink.label[locale]}…
                 </a>
               )}
               <button

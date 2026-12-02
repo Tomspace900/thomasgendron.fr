@@ -100,8 +100,8 @@ export function Projects({
                   className="group flex w-full cursor-pointer flex-col gap-1 px-5 py-4 text-left transition-colors hover:bg-sun/35 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
                 >
                   <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 sm:flex-nowrap">
-                    <span className="font-mono text-xs font-bold opacity-60">
-                      {project.year}
+                    <span className="font-mono text-xs font-bold whitespace-nowrap opacity-60">
+                      {dict.projects.kinds[project.kind]} · {project.year}
                     </span>
                     <span className="display-title shrink-0 text-lg sm:text-xl">
                       {project.name}
@@ -236,6 +236,17 @@ export function Projects({
                 <span className="font-mono text-xs font-bold uppercase opacity-55">
                   {dict.projects.privateRepo}
                 </span>
+              )}
+              {selected.extraLink && (
+                <ButtonLink
+                  href={selected.extraLink.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  variant="paper"
+                  className="px-3.5 py-2 text-xs sm:px-5 sm:py-3 sm:text-sm"
+                >
+                  {selected.extraLink.label[locale]} ↗
+                </ButtonLink>
               )}
             </div>
           </div>

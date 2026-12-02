@@ -95,9 +95,11 @@ export const fr = {
     zoomImage: "Voir en grand",
     captures: "captures",
     kinds: {
-      perso: "Perso",
+      public: "Public",
       pro: "Pro",
+      perso: "Perso",
       scolaire: "Scolaire",
+      archive: "Archivé",
     },
     showMore: "Voir plus de projets",
     showLess: "En voir moins",
@@ -143,7 +145,7 @@ export const fr = {
       "phase-diversity":
         "Développé pour mon père, astronome. L'outil n'est pas en production mais utilisé localement par les astrophysiciens pour la recherche scientifique.",
       cooked:
-        "Pensé pour être utilisé les mains dans la farine. Un vrai terrain de jeu autour des interfaces vocales et de la mémoire conversationnelle.",
+        "Pensé pour être utilisé les mains dans la farine. Encore en construction avec l'envie de le rendre public plus tard : un vrai terrain de jeu autour des interfaces vocales et de la mémoire conversationnelle.",
       budgette:
         "Né d'une frustration avec les tableurs. Beaucoup appris sur l'agrégation bancaire et la modélisation de flux financiers.",
       tomato:
