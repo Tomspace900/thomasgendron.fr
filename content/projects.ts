@@ -35,10 +35,8 @@ export type ProjectSlide = ProjectAsset & {
 };
 
 export type ProjectMedia = {
-  /** Vignette desktop 16:10 affichée sur la carte */
-  coverDesktop: ProjectAsset;
-  /** Capture mobile unique affichée sur la carte en petit écran */
-  coverMobile?: ProjectAsset;
+  /** Vignette 16:10 affichée sur la carte (desktop et mobile) */
+  cover: ProjectAsset;
   /** Teinte de fond studio derrière les écrans verticaux */
   backdrop: string;
   /** Liste ordonnée des captures (chacune dans son format le plus pertinent) */
@@ -90,15 +88,10 @@ export const projects: Project[] = [
     kind: "public",
     tags: ["React", "Convex", "PostHog"],
     media: {
-      coverDesktop: {
+      cover: {
         src: "/images/projects/geodoku/cover-desktop.webp",
         width: 1600,
         height: 1000,
-      },
-      coverMobile: {
-        src: "/images/projects/geodoku/01-cover-mobile.webp",
-        width: 780,
-        height: 1688,
       },
       backdrop: "#f3f1ed",
       // 9 mobile / 4 desktop (~70 % mobile) : jeu & OTP mobile, stats & back-office desktop
@@ -128,7 +121,7 @@ export const projects: Project[] = [
     kind: "pro",
     tags: ["React", "Python", "FastAPI"],
     media: {
-      coverDesktop: {
+      cover: {
         src: "/images/projects/phase-diversity/cover-desktop.webp",
         width: 1600,
         height: 1000,
@@ -160,15 +153,10 @@ export const projects: Project[] = [
     kind: "perso",
     tags: ["React Native", "Convex", "STT / TTS"],
     media: {
-      coverDesktop: {
+      cover: {
         src: "/images/projects/cooked/cover-desktop.webp",
         width: 1600,
         height: 1000,
-      },
-      coverMobile: {
-        src: "/images/projects/cooked/01-cover-mobile.webp",
-        width: 780,
-        height: 1741,
       },
       backdrop: "#140f0c",
       // 100 % mobile natif
@@ -195,15 +183,10 @@ export const projects: Project[] = [
     kind: "perso",
     tags: ["React", "Convex", "Open Banking"],
     media: {
-      coverDesktop: {
+      cover: {
         src: "/images/projects/budgette/cover-desktop.webp",
         width: 1600,
         height: 1000,
-      },
-      coverMobile: {
-        src: "/images/projects/budgette/01-cover-mobile.webp",
-        width: 780,
-        height: 1688,
       },
       backdrop: "#09090b",
       // ~50/50 : dashboards & graphes desktop, copilote IA / opérations / réglages mobile

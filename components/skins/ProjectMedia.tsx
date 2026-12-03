@@ -35,9 +35,8 @@ function useIsMobileViewport() {
 }
 
 /**
- * Vignette de carte projet :
- * - Desktop (`sm:+`) : vignette 16:10 (triptyque, duo ou vue large).
- * - Mobile (`< sm`) : capture mobile unique si fournie (non rognée), sinon vue 16:10.
+ * Vignette de carte projet 16:10 (triptyque, duo ou vue large),
+ * identique sur desktop et mobile pour garder une hauteur compacte.
  */
 export function ProjectCardCover({
   name,
@@ -55,47 +54,16 @@ export function ProjectCardCover({
       className={cn("relative w-full overflow-hidden", className)}
       style={{ backgroundColor: media.backdrop }}
     >
-      {media.coverMobile ? (
-        <>
-          <div className="flex aspect-[4/5] w-full items-center justify-center p-2.5 sm:hidden">
-            <Image
-              src={media.coverMobile.src}
-              alt={name}
-              width={media.coverMobile.width}
-              height={media.coverMobile.height}
-              sizes="90vw"
-              className={cn(
-                "h-full w-auto rounded-xl object-contain shadow-md",
-                imageClassName,
-              )}
-            />
-          </div>
-          <div className="hidden aspect-[16/10] w-full sm:block">
-            <Image
-              src={media.coverDesktop.src}
-              alt={name}
-              width={media.coverDesktop.width}
-              height={media.coverDesktop.height}
-              sizes="(min-width: 768px) 50vw, 100vw"
-              className={cn(
-                "size-full object-cover object-top",
-                imageClassName,
-              )}
-            />
-          </div>
-        </>
-      ) : (
-        <div className="aspect-[16/10] w-full">
-          <Image
-            src={media.coverDesktop.src}
-            alt={name}
-            width={media.coverDesktop.width}
-            height={media.coverDesktop.height}
-            sizes="(min-width: 768px) 50vw, 100vw"
-            className={cn("size-full object-cover object-top", imageClassName)}
-          />
-        </div>
-      )}
+      <div className="aspect-[16/10] w-full">
+        <Image
+          src={media.cover.src}
+          alt={name}
+          width={media.cover.width}
+          height={media.cover.height}
+          sizes="(min-width: 768px) 50vw, 100vw"
+          className={cn("size-full object-cover object-top", imageClassName)}
+        />
+      </div>
     </div>
   );
 }

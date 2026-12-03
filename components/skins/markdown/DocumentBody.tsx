@@ -240,7 +240,7 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
                       </div>
                       {project.media && (
                         <p className="mt-1 text-xs text-[#858076]">
-                          ![{project.name}]({project.media.coverDesktop.src})
+                          ![{project.name}]({project.media.cover.src})
                         </p>
                       )}
                       <p className="mt-1.5 text-[#3b3934]">
