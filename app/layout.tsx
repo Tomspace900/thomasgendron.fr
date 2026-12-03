@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Archivo, Geist, Geist_Mono, Space_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
@@ -8,6 +9,7 @@ import { ConciergeProvider } from "@/lib/concierge/ConciergeContext";
 import { getDictionary } from "@/lib/dictionary";
 import { getSkin } from "@/lib/skin";
 import { site } from "@/content/site";
+import { SURFACE_HEADER } from "@/lib/surface";
 
 const archivo = Archivo({
   subsets: ["latin"],
@@ -92,17 +94,29 @@ const jsonLd = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [{ locale, dict }, skin] = await Promise.all([
+  const [{ locale, dict }, skin, requestHeaders] = await Promise.all([
     getDictionary(),
     getSkin(),
+    headers(),
   ]);
+  const fontVars = `${archivo.variable} ${spaceMono.variable} ${geist.variable} ${geistMono.variable} antialiased`;
+
+  // Bac à sable /lab : shell nu, sans skin ni Concierge (voir lib/surface.ts).
+  if (requestHeaders.get(SURFACE_HEADER) === "lab") {
+    return (
+      <html lang={locale} data-surface="lab" className={fontVars}>
+        <body>{children}</body>
+      </html>
+    );
+  }
+
   const S = skins[skin];
 
   return (
     <html
       lang={locale}
       data-skin={skin}
-      className={`${archivo.variable} ${spaceMono.variable} ${geist.variable} ${geistMono.variable} antialiased`}
+      className={fontVars}
     >
       <body>
         <script

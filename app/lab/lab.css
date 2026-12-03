@@ -1,0 +1,114 @@
+/* Bac à sable /lab : styles propres aux prototypes (le layout racine n'y pose
+   aucun data-skin, chaque époque se style elle-même). */
+
+html[data-surface="lab"] {
+  color-scheme: light;
+  scroll-behavior: smooth;
+}
+
+html[data-surface="lab"] body {
+  background: #0d0d0f;
+  color: #f2f0ea;
+  font-family: var(--font-geist-m), ui-monospace, monospace;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[data-surface="lab"] button:not(:disabled),
+html[data-surface="lab"] [role="button"] {
+  cursor: pointer;
+}
+
+/* Grain riso en version locale (le .grain-overlay du site est fixed, il
+   échapperait aux calques découpés des prototypes). */
+.lab-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 140px 140px;
+}
+
+/* Trame de points riso pour les photos bichromes */
+.lab-halftone {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  opacity: 0.35;
+  background-image: radial-gradient(circle, #161412 0.9px, transparent 1.1px);
+  background-size: 5px 5px;
+}
+
+/* Images « 1997 » : basse définition agrandie, pixels francs */
+.lab-pixelated {
+  image-rendering: pixelated;
+}
+
+/* Curseur texte qui clignote (Word, .md) */
+@keyframes lab-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+.lab-caret {
+  animation: lab-blink 1.05s steps(1) infinite;
+}
+
+/* Main fantôme qui invite à agir */
+@keyframes lab-nudge {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+.lab-nudge {
+  animation: lab-nudge 1.2s ease-in-out infinite;
+}
+
+@keyframes lab-rock {
+  0%,
+  100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+.lab-rock {
+  animation: lab-rock 1.6s ease-in-out infinite;
+}
+
+/* Reflet holographique de la carte */
+.lab-foil {
+  background-image: linear-gradient(
+    105deg,
+    transparent 22%,
+    rgba(255, 79, 163, 0.75) 34%,
+    rgba(255, 213, 0, 0.7) 42%,
+    rgba(0, 168, 116, 0.7) 50%,
+    rgba(0, 120, 191, 0.75) 58%,
+    rgba(160, 90, 255, 0.7) 66%,
+    transparent 78%
+  );
+  background-size: 260% 100%;
+  mix-blend-mode: color-dodge;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-caret,
+  .lab-nudge,
+  .lab-rock {
+    animation: none;
+  }
+}
