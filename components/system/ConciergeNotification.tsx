@@ -5,60 +5,36 @@ import type { Dictionary } from "@/content/i18n";
 import type { Skin } from "@/components/skins/meta";
 import type { ConciergeMessage } from "@/lib/concierge/types";
 import { useConcierge } from "@/lib/concierge/ConciergeContext";
-import { tick } from "@/lib/system/haptics";
+import { tick, tickOnce } from "@/lib/system/haptics";
+import { velocityTracker } from "@/lib/system/velocity";
 import { bindWheelGesture } from "@/lib/system/wheelGesture";
+import { ConciergeIcon } from "./ConciergeIcon";
 
 /** Fermeture automatique, si la notification n'est ni dépliée ni survolée */
 const AUTO_CLOSE_MS = 7000;
 /** Durée de la sortie (glissement vers le haut) */
 const HIDE_MS = 450;
+/** Délai avant l'arrivée (et après la fermeture du multitâche) */
+const SHOW_DELAY_MS = 600;
+/** Vers le haut : ferme. Vers le bas : déplie le « pourquoi ». */
+const CLOSE_PX = 40;
+const EXPAND_PX = 36;
 
-const BLOB =
-  "M44.6,-64.3C57.1,-55.9,66.1,-42.6,71.6,-27.9C77.2,-13.1,79.3,3.1,74.9,17.2C70.5,31.2,59.6,43.1,47,52.6C34.4,62.1,20.1,69.2,4.4,64.1C-11.3,59,-28.4,41.6,-41.5,32.5C-54.6,23.4,-63.6,12.6,-66.3,-0.5C-69,-13.5,-65.3,-27,-56.9,-36.6C-48.4,-46.2,-35.2,-51.9,-22.4,-60C-9.7,-68.1,2.7,-78.5,15.8,-77.8C28.9,-77,32.1,-72.7,44.6,-64.3Z";
+/** La carte suit le doigt : librement vers le haut, freinée vers le bas. */
+const pull = (dy: number) => `translateY(${dy < 0 ? dy : dy * 0.3}px)`;
 
-/** L'icône : un clin d'œil au skin en cours. */
-function Icon({ skin }: { skin: Skin }) {
-  if (skin === "word") {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="#5a5a5a"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-        style={{ transform: "rotate(18deg)" }}
-      >
-        <path d="M9 7v9a3 3 0 0 0 6 0V5.5a2 2 0 0 0-4 0V15a1 1 0 0 0 2 0V8" />
-      </svg>
-    );
-  }
-  if (skin === "riso") {
-    return (
-      <svg viewBox="-95 -95 190 190">
-        <path
-          d={BLOB}
-          fill="#ff4fa3"
-          transform="translate(-12,-7)"
-          style={{ mixBlendMode: "multiply" }}
-        />
-        <path
-          d={BLOB}
-          fill="#0078bf"
-          transform="translate(12,7)"
-          style={{ mixBlendMode: "multiply" }}
-        />
-      </svg>
-    );
-  }
-  if (skin === "clean") {
-    return (
-      <svg viewBox="0 0 24 24" style={{ width: 20, height: 20 }}>
-        <path d="M12 4.5l8.5 15h-17z" fill="#fff" />
-      </svg>
-    );
-  }
-  return <>#</>;
-}
+/** Le geste accroche (et vibre) : assez haut pour fermer, ou pour déplier. */
+const hooks = (dy: number, expanded: boolean) =>
+  dy < -CLOSE_PX || (dy > EXPAND_PX && !expanded);
+
+type Drag = {
+  y: number;
+  id: number;
+  dy: number;
+  moved: boolean;
+  vel: ReturnType<typeof velocityTracker>;
+  hook: ReturnType<typeof tickOnce>;
+};
 
 /**
  * Le concierge parle comme une notification du système : identique dans
@@ -84,23 +60,25 @@ export function ConciergeNotification({
   const cardRef = useRef<HTMLDivElement>(null);
   const expandedRef = useRef(false);
   const hoverRef = useRef(false);
-  const dragRef = useRef<{
-    y: number;
-    id: number;
-    dy: number;
-    v: number;
-    t: number;
-    moved: boolean;
-    armed: boolean;
-  } | null>(null);
+  const dragRef = useRef<Drag | null>(null);
   const armedAtRef = useRef(0);
   const shownIdRef = useRef<string | null>(null);
+  const messageRef = useRef(message);
+  const hideTimer = useRef(0);
 
   useEffect(() => {
     expandedRef.current = expanded;
   }, [expanded]);
 
+  useEffect(() => {
+    messageRef.current = message;
+  }, [message]);
+
+  useEffect(() => () => window.clearTimeout(hideTimer.current), []);
+
   const hide = useCallback(() => {
+    if (hideTimer.current) return; // déjà en train de partir
+    dragRef.current = null;
     setOn(false);
     setExpanded(false);
     const card = cardRef.current;
@@ -108,11 +86,18 @@ export function ConciergeNotification({
       card.style.transition = "";
       card.style.transform = "";
     }
-    window.setTimeout(() => {
+    const id = shownIdRef.current;
+    hideTimer.current = window.setTimeout(() => {
+      hideTimer.current = 0;
       setShown(null);
       shownIdRef.current = null;
-      dismiss();
-      hold(false);
+      // Une nouvelle réplique est peut-être arrivée entre-temps : on ne
+      // congédie que celle qu'on vient de fermer.
+      const current = messageRef.current;
+      if (!current || current.id === id) {
+        dismiss();
+        hold(false);
+      }
     }, HIDE_MS);
   }, [dismiss, hold]);
 
@@ -120,6 +105,21 @@ export function ConciergeNotification({
   const arm = useCallback(() => {
     armedAtRef.current = Date.now();
   }, []);
+
+  /** Fin d'un glissement : fermer, déplier, ou revenir en place. */
+  const release = useCallback(
+    (card: HTMLElement, dy: number, flungUp = false) => {
+      card.style.transition = "";
+      if (dy < -CLOSE_PX || flungUp) {
+        hide();
+        return;
+      }
+      card.style.transform = "";
+      if (dy > EXPAND_PX) setExpanded(true);
+      arm();
+    },
+    [hide, arm],
+  );
 
   // Fermeture automatique : 7 s après le dernier geste, sauf si la
   // notification est dépliée, survolée ou tenue.
@@ -153,7 +153,7 @@ export function ConciergeNotification({
           arm();
         }),
       );
-    }, 600);
+    }, SHOW_DELAY_MS);
     return () => window.clearTimeout(id);
   }, [message, suspended, hold, arm]);
 
@@ -171,35 +171,23 @@ export function ConciergeNotification({
   useEffect(() => {
     const card = cardRef.current;
     if (!card) return;
-    let armed = false;
+    let hook = tickOnce();
     return bindWheelGesture(card, {
       enabled: () => on && !suspended,
       accept: (axis) => {
-        armed = false;
         if (axis !== "y") return false;
+        hook = tickOnce();
         card.style.transition = "none";
         return true;
       },
       move: (_dx, dy) => {
-        card.style.transform = `translateY(${dy < 0 ? dy : dy * 0.3}px)`;
-        if (!armed && (dy < -40 || (dy > 36 && !expandedRef.current))) {
-          armed = true;
-          tick();
-          return true;
-        }
+        card.style.transform = pull(dy);
+        // Accroché : le geste se termine aussitôt (pas de second tic)
+        return hook(hooks(dy, expandedRef.current));
       },
-      end: (_dx, dy) => {
-        card.style.transition = "";
-        if (dy < -40) {
-          hide();
-          return;
-        }
-        card.style.transform = "";
-        if (dy > 36) setExpanded(true);
-        arm();
-      },
+      end: (_dx, dy) => release(card, dy),
     });
-  }, [on, suspended, hide, arm]);
+  }, [on, suspended, release]);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as Element).closest("button") || e.button > 0) return;
@@ -207,10 +195,9 @@ export function ConciergeNotification({
       y: e.clientY,
       id: e.pointerId,
       dy: 0,
-      v: 0,
-      t: 0,
       moved: false,
-      armed: false,
+      vel: velocityTracker(),
+      hook: tickOnce(),
     };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -224,34 +211,27 @@ export function ConciergeNotification({
     const nd = dragRef.current;
     if (!nd || e.pointerId !== nd.id) return;
     const dy = e.clientY - nd.y;
-    const now = performance.now();
     if (Math.abs(dy) > 6) nd.moved = true;
-    if (nd.t) nd.v = (dy - nd.dy) / Math.max(1, now - nd.t);
-    nd.t = now;
+    nd.vel.push(dy);
     nd.dy = dy;
-    if (!nd.armed && (dy < -40 || (dy > 36 && !expandedRef.current))) {
-      nd.armed = true;
-      tick();
-    }
-    e.currentTarget.style.transform = `translateY(${dy < 0 ? dy : dy * 0.3}px)`;
+    nd.hook(hooks(dy, expandedRef.current));
+    e.currentTarget.style.transform = pull(dy);
   };
 
+  /** pointerup, ou geste interrompu (pointercancel, capture perdue). */
   const onPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
     const nd = dragRef.current;
     if (!nd || e.pointerId !== nd.id) return;
     dragRef.current = null;
     const el = e.currentTarget;
-    el.style.transition = "";
-    const cancelled = e.type === "pointercancel";
-    if (!cancelled && nd.moved && (nd.dy < -40 || nd.v < -0.5)) {
-      hide();
+    if (e.type === "pointerup" && nd.moved) {
+      release(el, nd.dy, nd.vel.v < -0.5);
       return;
     }
+    // Simple toucher : déplie ou replie. Interrompu : tout revient.
+    el.style.transition = "";
     el.style.transform = "";
-    if (!cancelled) {
-      if (!nd.moved) setExpanded((x) => !x);
-      else if (nd.dy > 36) setExpanded(true);
-    }
+    if (e.type === "pointerup") setExpanded((x) => !x);
     arm();
   };
 
@@ -309,7 +289,7 @@ export function ConciergeNotification({
             </svg>
           </button>
           <span className="sys-nti" data-ic={skin} aria-hidden title={year}>
-            <Icon skin={skin} />
+            <ConciergeIcon skin={skin} />
           </span>
           <div>
             <p className="sys-nth">

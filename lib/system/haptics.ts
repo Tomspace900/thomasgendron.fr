@@ -42,3 +42,18 @@ export function tick(ms = 10) {
     /* pas d'haptique disponible : silence */
   }
 }
+
+/**
+ * Le tic d'un geste : à créer au début du geste, puis à appeler à chaque
+ * mouvement avec la condition d'accroche. Il vibre la première fois qu'elle
+ * est vraie (et renvoie `true` à ce moment-là), plus jamais ensuite.
+ */
+export function tickOnce(): (hooked: boolean) => boolean {
+  let done = false;
+  return (hooked) => {
+    if (done || !hooked) return false;
+    done = true;
+    tick();
+    return true;
+  };
+}

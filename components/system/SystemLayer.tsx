@@ -4,9 +4,15 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Dictionary, Locale } from "@/content/i18n";
 import { skinMeta, tintOf, type Skin } from "@/components/skins/meta";
 import { useSkinSwitch } from "@/components/skins/SkinTransition";
+import { useConcierge } from "@/lib/concierge/ConciergeContext";
 import { bindScrollTopLinks } from "@/lib/system/scrollToTop";
 import { ConciergeNotification } from "./ConciergeNotification";
-import { MultitaskEngine, type EngineDeps } from "./engine";
+import {
+  MultitaskEngine,
+  fillLabel,
+  type CardStrings,
+  type EngineDeps,
+} from "./engine";
 
 declare global {
   interface Window {
@@ -14,11 +20,29 @@ declare global {
   }
 }
 
+/** Styles déjà présentés par le concierge, le temps de la visite (onglet). */
+const SKIN_NOTES_KEY = "tg-skin-notes";
+
+/** true la première fois que ce style est présenté dans cette visite. */
+function firstVisitOf(skin: Skin): boolean {
+  try {
+    const seen: string[] = JSON.parse(
+      sessionStorage.getItem(SKIN_NOTES_KEY) ?? "[]",
+    );
+    if (seen.includes(skin)) return false;
+    sessionStorage.setItem(SKIN_NOTES_KEY, JSON.stringify([...seen, skin]));
+    return true;
+  } catch {
+    return true; // stockage bloqué : une note de plus, sans gravité
+  }
+}
+
 /**
  * La couche système, neutre et identique dans les 4 skins : la pilule en
  * bas, le multitâche, la notification du concierge, la couleur du
  * navigateur. Les skins, eux, n'habillent que le contenu (dans `children`,
- * enveloppé par `Stage`).
+ * enveloppé par `Stage`). Les gestes et animations vivent dans le moteur
+ * (`engine.ts`), hors React.
  */
 export function SystemLayer({
   dict,
@@ -32,21 +56,25 @@ export function SystemLayer({
   children: ReactNode;
 }) {
   const { switchSkin } = useSkinSwitch();
+  const { announce } = useConcierge();
   const barRef = useRef<HTMLButtonElement>(null);
   const swRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<MultitaskEngine | null>(null);
-  const switchRef = useRef(switchSkin);
+  const depsRef = useRef<EngineDeps | null>(null);
   const [open, setOpen] = useState(false);
+  // L'époque de la pilule devance le vrai skin pendant un changement (le
+  // cover montre déjà la cible) ; elle se recale sur `skin` à chaque rendu
+  // serveur.
+  const [era, setEra] = useState(skin);
+  const [eraFor, setEraFor] = useState(skin);
+  if (eraFor !== skin) {
+    setEraFor(skin);
+    setEra(skin);
+  }
 
-  useEffect(() => {
-    switchRef.current = switchSkin;
-  }, [switchSkin]);
-
-  const strings = useMemo(
+  const strings = useMemo<CardStrings>(
     () => ({
-      pillLabel: dict.system.pillLabel,
-      backToPage: dict.system.backToPage,
       openCard: dict.system.openCard,
       names: dict.skins,
       years: Object.fromEntries(
@@ -56,30 +84,46 @@ export function SystemLayer({
     [dict],
   );
 
-  const depsRef = useRef<EngineDeps | null>(null);
+  // Déclaré avant le moteur : ses dépendances sont prêtes à sa création
   useEffect(() => {
-    depsRef.current = {
+    const deps: EngineDeps = {
       skin,
       locale,
       strings,
-      reduceMotion: false,
-      switchSkin: (target, opts) => switchRef.current(target, opts),
+      switchSkin,
       onOpenChange: setOpen,
+      onEraChange: setEra,
+      // La pilule rebondit : le concierge dit où l'on est tombé, et où
+      // trouver les autres époques.
+      onIntroDone: () =>
+        announce(
+          "intro",
+          fillLabel(
+            dict.concierge.introNote,
+            dict.skins[skin],
+            dict.skinEras[skin].year,
+          ),
+        ),
     };
-  }, [skin, locale, strings]);
+    depsRef.current = deps;
+    engineRef.current?.update(deps);
+  }, [skin, locale, strings, switchSkin, announce, dict]);
+
+  // Arrivée sur un autre style (multitâche, glissement, gestes) : une
+  // réplique propre à ce style, une seule fois par visite.
+  const lastSkin = useRef(skin);
+  useEffect(() => {
+    if (lastSkin.current === skin) return;
+    lastSkin.current = skin;
+    if (firstVisitOf(skin)) announce("skin", dict.concierge.skinNotes[skin]);
+  }, [skin, announce, dict]);
 
   useEffect(() => {
     const bar = barRef.current;
     const sw = swRef.current;
     const rail = railRef.current;
     if (!bar || !sw || !rail || !depsRef.current) return;
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const engine = new MultitaskEngine(bar, sw, rail, {
-      ...depsRef.current,
-      reduceMotion,
-    });
+    const engine = new MultitaskEngine(bar, sw, rail, depsRef.current);
     engineRef.current = engine;
     window.__tgSys = true;
     if (document.documentElement.dataset.onboarding !== undefined) {
@@ -93,17 +137,8 @@ export function SystemLayer({
     };
   }, []);
 
-  useEffect(() => {
-    const engine = engineRef.current;
-    if (!engine || !depsRef.current) return;
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    engine.update({ ...depsRef.current, reduceMotion });
-  }, [skin, locale, strings]);
-
-  const year = dict.skinEras[skin].year;
-  const current = skinMeta.findIndex((s) => s.name === skin);
+  const year = dict.skinEras[era].year;
+  const current = skinMeta.findIndex((s) => s.name === era);
 
   return (
     <>
@@ -123,9 +158,11 @@ export function SystemLayer({
         ref={barRef}
         type="button"
         className="sys-bar"
-        aria-label={dict.system.pillLabel
-          .replace("{name}", dict.skins[skin])
-          .replace("{year}", year)}
+        aria-label={
+          open
+            ? dict.system.backToPage
+            : fillLabel(dict.system.pillLabel, dict.skins[era], year)
+        }
       >
         <span className="sys-pill">
           <span className="sys-prog" />

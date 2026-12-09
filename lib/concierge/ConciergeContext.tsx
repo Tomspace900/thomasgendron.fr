@@ -28,6 +28,7 @@ import {
 import type {
   ConciergeEvent,
   ConciergeMessage,
+  NoteId,
   SectionId,
   TriggerId,
   VisitSnapshot,
@@ -47,8 +48,6 @@ function projectSnapshot(
       return { ...base, section: "projects", dwellSeconds: 35 };
     case "slowBio":
       return { ...base, section: "about", dwellSeconds: 45 };
-    case "themeHopping":
-      return { ...base, themeSwitches: Math.max(2, base.themeSwitches) };
     case "themeLoyal":
       return {
         ...base,
@@ -70,7 +69,7 @@ function predictNext(state: EngineState): TriggerId | null {
   const order: TriggerId[] = [];
   if (section === "projects") order.push("dwellProject");
   if (section === "about") order.push("slowBio");
-  if (themeSwitches >= 1) order.push("themeLoyal", "themeHopping");
+  if (themeSwitches >= 1) order.push("themeLoyal");
   order.push("dwellProject", "gallery");
   return order.find((t) => !state.fired.includes(t)) ?? null;
 }
@@ -117,6 +116,11 @@ type ConciergeValue = {
    * est suspendue jusqu'à `hold(false)`.
    */
   hold: (on: boolean) => void;
+  /**
+   * Une note écrite d'avance, jouée tout de suite (sauf « Ne plus me
+   * déranger ») ; elle compte comme une réplique pour le délai entre deux.
+   */
+  announce: (id: NoteId, text: string) => void;
   muted: boolean;
   mute: () => void;
   unmute: () => void;
@@ -370,7 +374,7 @@ export function ConciergeProvider({
 
   /** Une réplique : le serveur écrit, le pack local prend le relais s'il se tait. */
   const speak = useCallback(
-    async (event: ConciergeEvent) => {
+    async (event: ConciergeEvent, at: number) => {
       const why = explain(event, locale);
 
       // Déjà écrite pendant qu'on regardait ailleurs : elle tombe tout de suite.
@@ -396,6 +400,14 @@ export function ConciergeProvider({
         offline = true;
       }
 
+      // Une note écrite d'avance est passée pendant l'écriture : elle garde
+      // la parole, et ce déclencheur pourra resservir plus tard.
+      const state = engine.current;
+      if (state.lastAt !== at) {
+        state.fired = state.fired.filter((t) => t !== event.trigger);
+        return;
+      }
+
       setMessage({
         id: `${event.trigger}-${Date.now()}`,
         trigger: event.trigger,
@@ -416,6 +428,9 @@ export function ConciergeProvider({
       // Onglet en arrière-plan : personne ne regarde. On ne brûle pas une
       // réplique dans le vide - elle attendra le retour du visiteur.
       if (document.hidden) return;
+      // Onboarding en cours : il se conclut par sa propre note.
+      const html = document.documentElement.dataset;
+      if (html.onboarding !== undefined || html.intro !== undefined) return;
 
       state.snapshot = { ...snapshot() };
       if (Date.now() - lastActivity.current > IDLE_AFTER_MS) {
@@ -426,12 +441,13 @@ export function ConciergeProvider({
       if (!event) return;
 
       busy.current = true;
+      const at = Date.now();
       state.fired.push(event.trigger);
-      state.lastAt = Date.now();
+      state.lastAt = at;
       // Signaux ponctuels consommés
       state.flags = { ...state.flags, skimmedAbout: false, cameBackAfterMs: 0, galleryExpanded: false, outboundHost: undefined, idle: false };
 
-      void speak(event).finally(() => {
+      void speak(event, at).finally(() => {
         busy.current = false;
         // Pendant que celle-ci s'affiche, on écrit déjà la suivante.
         const next = predictNext(state);
@@ -491,6 +507,31 @@ export function ConciergeProvider({
     })();
   }, [activeDebrief.status, locale, snapshot]);
 
+  const announce = useCallback(
+    (id: NoteId, text: string) => {
+      const state = engine.current;
+      if (state.muted) return;
+      // Le moteur se tait ensuite le temps habituel : pas de réplique qui
+      // tombe juste derrière (l'arrivée, 8 s après le chargement). Toujours
+      // une nouvelle valeur : une réplique en cours d'écriture saura qu'elle
+      // a été devancée.
+      state.lastAt = Math.max(Date.now(), state.lastAt + 1);
+      const fr = locale === "fr";
+      setMessage({
+        id: `${id}-${Date.now()}`,
+        trigger: id,
+        text,
+        why: [
+          `${fr ? "déclencheur" : "trigger"}: ${id}`,
+          `style: ${state.snapshot.theme}`,
+        ],
+        offline: false,
+        locale,
+      });
+    },
+    [locale],
+  );
+
   const mute = useCallback(() => {
     engine.current.muted = true;
     setMessage(null);
@@ -508,6 +549,7 @@ export function ConciergeProvider({
         message: activeMessage,
         dismiss: () => setMessage(null),
         hold: setHeld,
+        announce,
         muted,
         mute,
         unmute,
@@ -529,6 +571,7 @@ const inertValue: ConciergeValue = {
   message: null,
   dismiss: () => {},
   hold: () => {},
+  announce: () => {},
   muted: true,
   mute: () => {},
   unmute: () => {},

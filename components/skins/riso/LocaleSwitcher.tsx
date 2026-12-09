@@ -1,22 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
 import { locales, type Locale } from "@/content/i18n";
 import { cn } from "@/lib/cn";
-
-function setLocaleCookie(locale: Locale) {
-  document.cookie = `locale=${locale};path=/;max-age=31536000;samesite=lax`;
-}
+import { useCookieSwitch } from "@/lib/hooks/useCookieSwitch";
 
 export function LocaleSwitcher({ current }: { current: Locale }) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const { apply, isPending } = useCookieSwitch();
 
   function switchTo(locale: Locale) {
-    if (locale === current) return;
-    setLocaleCookie(locale);
-    startTransition(() => router.refresh());
+    if (locale !== current) apply("locale", locale);
   }
 
   return (

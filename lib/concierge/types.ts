@@ -28,7 +28,6 @@ export type TriggerId =
   | "skimmedAbout" // bio survolée
   | "slowBio" // s'éternise sur une bio courte
   | "dwellProject" // s'attarde sur les projets
-  | "themeHopping" // a testé les interfaces
   | "themeLoyal" // en a choisi une et y reste
   | "cameBack" // onglet quitté puis repris
   | "gallery" // a déplié les photos
@@ -72,9 +71,15 @@ export type ConciergeEvent = {
   detail?: string;
 };
 
+/**
+ * Les notes écrites d'avance, qui ne passent pas par le moteur de
+ * déclenchement : la fin de l'onboarding, l'arrivée sur un style.
+ */
+export type NoteId = "intro" | "skin";
+
 export type ConciergeMessage = {
   id: string;
-  trigger: TriggerId;
+  trigger: TriggerId | NoteId;
   text: string;
   /** Les signaux qui ont déclenché la réplique, pour le « ? » */
   why: string[];

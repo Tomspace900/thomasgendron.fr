@@ -18,7 +18,6 @@ const TRIGGERS: TriggerId[] = [
   "skimmedAbout",
   "slowBio",
   "dwellProject",
-  "themeHopping",
   "themeLoyal",
   "cameBack",
   "gallery",

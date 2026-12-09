@@ -191,11 +191,6 @@ export function fallbackFor(event: ConciergeEvent, locale: Locale): string {
         ? "Vous restez longtemps sur celui-là. Bon signe, c'est son préféré."
         : "You're spending a while on that one. Good sign - it's his favourite.";
 
-    case "themeHopping":
-      return fr
-        ? `${v.themeSwitches + 1} styles en quelques minutes. C'était le but, merci d'avoir joué.`
-        : `${v.themeSwitches + 1} styles in a few minutes. That was the point - thanks for playing.`;
-
     case "cameBack":
       return fr
         ? "Vous revoilà dans cet onglet. J'ai gardé votre place."
@@ -254,7 +249,6 @@ export const OFFLINE_TRIGGERS: TriggerId[] = [
   "skimmedAbout",
   "slowBio",
   "dwellProject",
-  "themeHopping",
   "themeLoyal",
   "cameBack",
   "gallery",

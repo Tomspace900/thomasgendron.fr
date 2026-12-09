@@ -29,16 +29,6 @@ export function Page({ dict, locale, personas, contactQr }: PageProps) {
           <p className="mt-4 italic">{dict.hero.tagline}</p>
         </section>
 
-        {/* --- L'unique encart : pourquoi quatre styles --- */}
-        <section className="mt-8">
-          <div className="border border-black p-3 sm:p-4">
-            <p className="font-bold">{dict.manifesto.punch}</p>
-            <p className="mt-2 text-justify text-[14px]">
-              {dict.manifesto.body}
-            </p>
-          </div>
-        </section>
-
         {/* --- 1. En bref --- */}
         <section>
           <DocHeading

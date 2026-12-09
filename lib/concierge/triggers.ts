@@ -42,7 +42,6 @@ const PRIORITY: TriggerId[] = [
   "speedRun",
   "themeLoyal",
   "dwellProject",
-  "themeHopping",
   "skimmedAbout",
   "slowBio",
   "arrival",
@@ -97,8 +96,6 @@ function matches(trigger: TriggerId, s: EngineState): boolean {
       return v.section === "about" && v.dwellSeconds > 40;
     case "dwellProject":
       return v.section === "projects" && v.dwellSeconds > 30;
-    case "themeHopping":
-      return v.themeSwitches >= 2;
     // Rester sur un style APRÈS en avoir essayé d'autres, c'est un choix -
     // et un choix, ça se commente. Y être par défaut, non.
     case "themeLoyal":
@@ -149,8 +146,6 @@ function focusFor(trigger: TriggerId, s: EngineState): string {
       return `il lit la bio depuis ${Math.round(v.dwellSeconds)} secondes, alors qu'elle est courte`;
     case "dwellProject":
       return `il reste sur la section projets depuis ${Math.round(v.dwellSeconds)} secondes`;
-    case "themeHopping":
-      return `il a changé de style ${v.themeSwitches} fois`;
     case "themeLoyal":
       return `après en avoir essayé d'autres, il est resté sur le style ${style}`;
     case "cameBack":

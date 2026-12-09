@@ -16,14 +16,10 @@ export const fr = {
     markdown: ".md",
   },
   skinEras: {
-    word: { year: "1997", subtitle: "L'ère du CV .doc" },
-    riso: { year: "2018", subtitle: "Studio print & riso" },
-    clean: { year: "2024", subtitle: "SaaS & design system" },
-    markdown: { year: "2026", subtitle: "Texte brut structuré" },
-  },
-  manifesto: {
-    punch: "Un contenu, quatre styles",
-    body: "Aujourd'hui, n'importe qui sort un beau front-end en un prompt. La forme ne prouve plus rien. Alors tant qu'à faire, j'en ai fait quatre, le contenu reste le même.",
+    word: { year: "1997" },
+    riso: { year: "2018" },
+    clean: { year: "2024" },
+    markdown: { year: "2026" },
   },
   system: {
     pillLabel: "Version {name}, {year}. Voir les 4 versions du site",
@@ -47,10 +43,7 @@ export const fr = {
       "?",
     ],
     pageInfo: "Page 1 sur 1   Sec 1   À 2,5 cm   Li 1   Col 1",
-    clippy:
-      "Il semble que vous essayiez de recruter un développeur full-stack. Voulez-vous de l'aide ?",
     figure: "Figure",
-    switching: "Changement d'affichage en cours…",
     propertiesTitle: "Propriétés de",
     propertiesButton: "Propriétés…",
     tabGeneral: "Général",
@@ -179,8 +172,17 @@ export const fr = {
   concierge: {
     mute: "Ne plus me déranger",
     why: "Comment je sais ça",
-    whyTitle: "Signaux observés",
     offline: "réplique écrite d'avance (pas de clé API)",
+    introNote:
+      "Vous voilà en {year}, version {name}. Les autres époques sont dans la pilule, en bas.",
+    skinNotes: {
+      word: "Même contenu, version 1997. Il ne manque que le trombone, et je vous l'épargne.",
+      riso: "Même contenu, autre costume : de l'encre partout. C'est tout le principe.",
+      clean:
+        "Même contenu, en version sobre. On dirait une startup qui vient de lever des fonds.",
+      markdown:
+        "Même contenu, en texte brut. Un contenu, quatre styles : celui-là ne triche pas.",
+    },
   },
   debrief: {
     number: "05",

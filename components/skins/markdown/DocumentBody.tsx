@@ -118,34 +118,6 @@ export function DocumentBody({
               </p>
             </div>
           )}
-
-          {/* --- Manifesto & 4 styles --- */}
-          <div
-            className={cn(
-              rendered
-                ? "rounded-lg border border-[#e6e2d8] bg-[#f3f0e8]/55 p-5"
-                : "border-y border-dashed border-[#dad5c9] py-4",
-            )}
-          >
-            {rendered ? (
-              <p className="text-base font-semibold text-[#1c1b18]">
-                {dict.manifesto.punch}
-              </p>
-            ) : (
-              <p className="font-bold text-[#1c1b18]">
-                <span
-                  aria-hidden
-                  className="font-normal text-[#9a958b] select-none"
-                >
-                  ##{" "}
-                </span>
-                {dict.manifesto.punch}
-              </p>
-            )}
-            <p className="mt-1.5 text-[13.5px] leading-6 text-[#55524b]">
-              {dict.manifesto.body}
-            </p>
-          </div>
         </section>
 
         {/* --- 01 En bref --- */}

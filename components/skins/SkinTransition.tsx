@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import type { Skin } from "./meta";
 import { scrollTopFor, type Anchor } from "@/lib/system/anchor";
 import { isFrozen, unfreeze } from "@/lib/system/stage";
+import { writePrefCookie } from "@/lib/prefCookie";
 
 type SwitchOptions = {
   /** Position de lecture à retrouver dans le nouveau skin */
@@ -22,17 +23,18 @@ type SwitchOptions = {
    * glissement latéral) : il masque le vrai changement, puis s'efface.
    */
   cover?: HTMLElement | null;
-  /** Appelé quand le nouveau skin est affiché et le cover retiré */
-  onDone?: () => void;
+  /**
+   * Appelé quand le nouveau skin est affiché et le cover retiré. `ok` est
+   * faux si le changement a échoué : la page d'origine est rendue.
+   */
+  onDone?: (ok: boolean) => void;
 };
 
-type SkinSwitchContextValue = {
-  current: Skin;
-  switchSkin: (target: Skin, options?: SwitchOptions) => void;
-  isPending: boolean;
-};
+type SwitchSkin = (target: Skin, options?: SwitchOptions) => void;
 
-const SkinSwitchContext = createContext<SkinSwitchContextValue | null>(null);
+const SkinSwitchContext = createContext<{ switchSkin: SwitchSkin } | null>(
+  null,
+);
 
 export function useSkinSwitch() {
   const ctx = useContext(SkinSwitchContext);
@@ -40,23 +42,26 @@ export function useSkinSwitch() {
   return ctx;
 }
 
-function setSkinCookie(skin: Skin) {
-  document.cookie = `skin=${skin};path=/;max-age=31536000;samesite=lax`;
-}
-
 /** Fondu de sortie du cover, une fois le vrai skin peint dessous. */
 const COVER_FADE_MS = 150;
+/** Rafraîchissement serveur toujours pas là : on abandonne le changement */
+const SWITCH_TIMEOUT_MS = 10_000;
 
-type Pending = { target: Skin } & SwitchOptions;
+type Pending = { target: Skin; watchdog: number } & SwitchOptions;
+
+function fadeOut(cover: HTMLElement | null | undefined) {
+  if (!cover) return;
+  cover.style.transition = `opacity ${COVER_FADE_MS}ms ease`;
+  cover.style.opacity = "0";
+  window.setTimeout(() => cover.remove(), COVER_FADE_MS);
+}
 
 /**
  * Le vrai changement de skin (cookie + rafraîchissement serveur), masqué
  * derrière l'aperçu zoomé du multitâche : le cover montre le même contenu
  * à la même position de lecture, la jointure ne se voit pas.
  *
- * Monté dans le layout, il persiste au `router.refresh`. Les anciennes
- * transitions costumées (rideau d'encre, sablier…) sont archivées dans
- * `components/skins/archive/CostumeOverlays.tsx`.
+ * Monté dans le layout, il persiste au `router.refresh`.
  */
 export function SkinTransitionProvider({
   skin,
@@ -69,19 +74,34 @@ export function SkinTransitionProvider({
   const [isPending, startTransition] = useTransition();
   const pending = useRef<Pending | null>(null);
 
-  const switchSkin = useCallback(
-    (target: Skin, options: SwitchOptions = {}) => {
-      if (pending.current) return;
-      if (target === skin) {
+  /** Échec (cookie refusé, réseau) : le cover s'efface sur la page d'origine. */
+  const abort = useCallback((job: Pending) => {
+    if (pending.current === job) pending.current = null;
+    window.clearTimeout(job.watchdog);
+    if (isFrozen()) unfreeze();
+    fadeOut(job.cover);
+    job.onDone?.(false);
+  }, []);
+
+  const switchSkin = useCallback<SwitchSkin>(
+    (target, options = {}) => {
+      if (pending.current || target === skin) {
+        // Déjà en cours, ou rien à changer : on rend la main tout de suite
+        if (isFrozen() && !pending.current) unfreeze();
         options.cover?.remove();
-        options.onDone?.();
+        options.onDone?.(target === skin);
         return;
       }
-      pending.current = { target, ...options };
-      setSkinCookie(target);
+      const job: Pending = { target, watchdog: 0, ...options };
+      pending.current = job;
+      if (!writePrefCookie("skin", target)) {
+        abort(job);
+        return;
+      }
+      job.watchdog = window.setTimeout(() => abort(job), SWITCH_TIMEOUT_MS);
       startTransition(() => router.refresh());
     },
-    [router, skin],
+    [router, skin, abort],
   );
 
   // Nouveau skin rendu : on retrouve la position de lecture, on attend les
@@ -91,6 +111,7 @@ export function SkinTransitionProvider({
     const job = pending.current;
     if (!job || isPending || skin !== job.target) return;
     pending.current = null;
+    window.clearTimeout(job.watchdog);
 
     const place = () => {
       if (!job.anchor) return;
@@ -109,18 +130,13 @@ export function SkinTransitionProvider({
       // Une image de plus pour laisser la mise en page se poser.
       await new Promise((r) => requestAnimationFrame(() => r(null)));
       place();
-      const cover = job.cover;
-      if (cover) {
-        cover.style.transition = `opacity ${COVER_FADE_MS}ms ease`;
-        cover.style.opacity = "0";
-        window.setTimeout(() => cover.remove(), COVER_FADE_MS);
-      }
-      job.onDone?.();
+      fadeOut(job.cover);
+      job.onDone?.(true);
     })();
   }, [skin, isPending]);
 
   return (
-    <SkinSwitchContext.Provider value={{ current: skin, switchSkin, isPending }}>
+    <SkinSwitchContext.Provider value={{ switchSkin }}>
       {children}
     </SkinSwitchContext.Provider>
   );

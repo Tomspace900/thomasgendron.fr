@@ -62,10 +62,6 @@ export function loadPreview(
   return job;
 }
 
-export function peekPreview(locale: Locale, skin: Skin): boolean {
-  return cache.has(key(locale, skin));
-}
-
 /**
  * Une « vue » : la page d'un skin à la taille de l'écran, positionnée à
  * l'ancre de lecture. Le cadre porte un `transform` (échelle) : les

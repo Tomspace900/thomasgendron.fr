@@ -16,14 +16,10 @@ export const en = {
     markdown: ".md",
   },
   skinEras: {
-    word: { year: "1997", subtitle: "The .doc resume era" },
-    riso: { year: "2018", subtitle: "Print & riso studio" },
-    clean: { year: "2024", subtitle: "SaaS & design system" },
-    markdown: { year: "2026", subtitle: "Structured plain text" },
-  },
-  manifesto: {
-    punch: "One content, four styles",
-    body: "These days anyone can ship a good-looking front-end in a single prompt. Form proves nothing anymore. So while I was at it, I made four of them, the content stays the same.",
+    word: { year: "1997" },
+    riso: { year: "2018" },
+    clean: { year: "2024" },
+    markdown: { year: "2026" },
   },
   system: {
     pillLabel: "{name} version, {year}. See all 4 versions of the site",
@@ -39,10 +35,7 @@ export const en = {
     docTitle: "Microsoft Word - thomasgendron_Resume_FINAL_v5(1).doc",
     menus: ["File", "Edit", "View", "Insert", "Format", "Tools", "?"],
     pageInfo: "Page 1 of 1   Sec 1   At 2.5 cm   Ln 1   Col 1",
-    clippy:
-      "It looks like you're trying to hire a full-stack developer. Would you like help?",
     figure: "Figure",
-    switching: "Switching view, please wait…",
     propertiesTitle: "Properties:",
     propertiesButton: "Properties…",
     tabGeneral: "General",
@@ -171,8 +164,17 @@ export const en = {
   concierge: {
     mute: "Don't disturb me again",
     why: "How I know that",
-    whyTitle: "Observed signals",
     offline: "pre-written line (no API key)",
+    introNote:
+      "Welcome to {year}, the {name} version. The other eras live in the pill below.",
+    skinNotes: {
+      word: "Same content, 1997 edition. All that's missing is the paperclip, and I'll spare you that.",
+      riso: "Same content, new outfit: ink everywhere. That's the whole idea.",
+      clean:
+        "Same content, the sober version. Looks like a startup that just raised money.",
+      markdown:
+        "Same content, as plain text. One content, four styles: this one doesn't cheat.",
+    },
   },
   debrief: {
     number: "05",

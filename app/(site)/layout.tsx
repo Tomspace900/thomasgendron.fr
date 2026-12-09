@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import "../globals.css";
+import "../system.css";
 import { fontClassName } from "@/lib/fonts";
 import { skins } from "@/components/skins";
 import { tintOf } from "@/components/skins/meta";

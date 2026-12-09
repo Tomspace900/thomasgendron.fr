@@ -17,12 +17,7 @@ export type Dictionary = {
   /** Libellés des positions du toggle de skin */
   skins: Record<Skin, string>;
   /** Métadonnées chronologiques des 4 époques (pilule, multitâche) */
-  skinEras: Record<Skin, { year: string; subtitle: string }>;
-  /** Le « pourquoi quatre interfaces » - l'unique encart du hero */
-  manifesto: {
-    punch: string;
-    body: string;
-  };
+  skinEras: Record<Skin, { year: string }>;
   /** Couche système neutre : pilule, multitâche, notification */
   system: {
     /** `{name}` et `{year}` remplacés à l'affichage */
@@ -40,9 +35,7 @@ export type Dictionary = {
     docTitle: string;
     menus: string[];
     pageInfo: string;
-    clippy: string;
     figure: string;
-    switching: string;
     propertiesTitle: string;
     propertiesButton: string;
     tabGeneral: string;
@@ -117,8 +110,11 @@ export type Dictionary = {
   concierge: {
     mute: string;
     why: string;
-    whyTitle: string;
     offline: string;
+    /** Fin de l'onboarding : `{name}` et `{year}` du style d'arrivée */
+    introNote: string;
+    /** Arrivée sur un style (une fois par style et par visite) */
+    skinNotes: Record<Skin, string>;
   };
   /** Le mot de la fin, écrit d'après la visite réelle */
   debrief: {

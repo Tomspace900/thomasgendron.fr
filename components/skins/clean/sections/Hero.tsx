@@ -1,17 +1,4 @@
 import type { Dictionary } from "@/content/i18n";
-import { skinMeta, type Skin } from "../../meta";
-import { cn } from "@/lib/cn";
-
-/**
- * Écho plat à la surimpression riso : une pastille par thème, dans la couleur
- * du monde qu'elle désigne - comme les boutons, hors-système et volontairement.
- */
-const DOT: Record<Skin, string> = {
-  word: "bg-[#c0c0c0]",
-  riso: "bg-[#ff4fa3]",
-  clean: "bg-[#0070f3]",
-  markdown: "bg-[#00a874]",
-};
 
 export function Hero({ dict }: { dict: Dictionary }) {
   return (
@@ -27,21 +14,6 @@ export function Hero({ dict }: { dict: Dictionary }) {
       <p className="mt-4 max-w-xl text-lg text-c-muted md:text-xl">
         {dict.hero.tagline}
       </p>
-
-      {/* L'unique encart : pourquoi quatre styles */}
-      <div className="v-card mt-10 max-w-2xl rounded-xl border border-c-border bg-c-card px-4 py-5 sm:p-6">
-        <div aria-hidden className="mb-4 flex items-center gap-1.5">
-          {skinMeta.map(({ name }) => (
-            <span key={name} className={cn("size-2 rounded-full", DOT[name])} />
-          ))}
-        </div>
-        <p className="text-xl font-semibold tracking-tight">
-          {dict.manifesto.punch}
-        </p>
-        <p className="mt-2 text-sm leading-6 text-c-muted">
-          {dict.manifesto.body}
-        </p>
-      </div>
     </section>
   );
 }

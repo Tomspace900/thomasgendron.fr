@@ -7,9 +7,9 @@
 - [ ] Première visite : le multitâche s'affiche dès la première image (fond teinté, aucun flash de la page), les 4 cartes montent, la séquence joue puis ouvre le skin en cours. Aucune saisie (clic, molette, clavier) n'est prise pendant l'animation.
 - [ ] Au chargement de l'onboarding, aucun clignement : les cartes n'apparaissent qu'une fois, en montant.
 - [ ] Réseau lent : les 4 cartes montent tout de suite en squelettes aux couleurs de leur skin (un reflet passe dessus), chaque aperçu s'y pose en fondu dès qu'il arrive ; l'animation démarre une fois les aperçus là (1,5 s au plus).
-- [ ] L'onboarding revient à chaque chargement tant que le cookie `skin` n'existe pas ; après avoir choisi un autre skin, il ne revient plus.
+- [ ] L'onboarding revient à chaque chargement tant que le cookie `skin` n'existe pas ; après avoir choisi un autre skin, il ne revient plus. Le cookie `skin` dure 30 jours, reposés à chaque visite : un mois sans venir et l'onboarding revient.
 - [ ] Deuxième visite : pas d'onboarding.
-- [ ] `prefers-reduced-motion` activé : pas d'onboarding, pas de zoom, les encres de StylePress sont immobiles, le changement de skin reste possible.
+- [ ] `prefers-reduced-motion` activé : pas d'onboarding, pas de zoom, pas de rebond de la pilule ni de note de fin d'onboarding, les encres du sceau riso sont immobiles, le changement de skin reste possible.
 - [ ] La pilule (année + 4 points) est identique dans les 4 skins, au-dessus de la zone de sécurité. Sur Word (≥ 640 px), elle passe au-dessus de la barre d'état.
 - [ ] Au-delà de 80 px de défilement, la pilule se replie en trait 134x5 qui sert de jauge de lecture ; elle se redéploie après 24 px de remontée ; toujours dépliée sous 80 px.
 - [ ] Repliée, la jauge passe en négatif, strictement noire ou blanche : noire sur fond clair, blanche sur fond sombre, toujours un trait plein (même au-dessus du texte).
@@ -19,8 +19,12 @@
 - [ ] Glisser la pilule sur le côté : deux pages côte à côte (échelle 0,92, écart 16 px), élastique aux extrémités, validation à 22 % de la largeur ou par vitesse ; en deçà, retour sans changement.
 - [ ] Un seul tic haptique par geste, au franchissement du seuil (jamais à la validation).
 - [ ] Le nom dans le header remonte en haut en douceur (les 4 skins).
-- [ ] StylePress : « Un contenu, quatre styles », plus de « Essayez : », encres qui respirent, aucune réaction au survol.
-- [ ] Plus aucune trace de l'ancien deck de skins (Hero Vercel, encart Word, document .md).
+- [ ] Fin de l'onboarding : la pilule fait 2 pulsations avec un anneau blanc, et le concierge annonce l'année et le style d'arrivée (« Vous voilà en 2018, version Graphic… »). Rien si « Ne plus me déranger » est actif.
+- [ ] Changement de skin : une note du concierge propre au style d'arrivée, une seule fois par style et par visite, une seule vibration à son arrivée. Aucune autre réplique dans les 45 s qui suivent.
+- [ ] Système en mode sombre : dans le multitâche, la carte Vercel, le zoom d'ouverture et l'aperçu du glissement latéral sont déjà sombres ; aucun flash clair à l'arrivée sur Vercel. En clair, tout reste clair.
+- [ ] Hero riso sur ordinateur : « THOMAS GENDRON » occupe presque toute la largeur sur 2 lignes, sans débordement, et le hero tient dans l'écran (768, 1024, 1280, 1440, 1920). Sur mobile, rien ne change.
+- [ ] Sceau riso : 4 petites taches d'encre à côté de l'accroche, encres qui respirent, aucune réaction au survol. L'indice « ↓ Faites défiler ↓ » est posé au-dessus de la pilule (jamais recouvert, même pendant le rebond) et s'efface au premier défilement.
+- [ ] Plus aucune trace de l'ancien deck ni de l'encart « Un contenu, quatre styles » en haut des pages (Hero Vercel, document Word, document .md) : chaque page commence par son contenu.
 - [ ] Concierge : une seule notification neutre, verre sombre, en-tête « Concierge · maintenant », icône propre au skin (trombone, tache riso, triangle, `#`).
 - [ ] Notification : toucher ou tirer vers le bas déplie le « pourquoi » ; glisser vers le haut ferme ; Échap ferme ; fermeture seule à 7 s sauf si dépliée ou survolée.
 - [ ] « Ne plus me déranger » : plus aucune notification, y compris après rechargement et dans un nouvel onglet (localStorage `tg-concierge-muted`).

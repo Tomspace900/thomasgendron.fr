@@ -49,7 +49,6 @@ Seul le code du skin actif est envoyé au client (server components).
 
 Ajouter un skin : créer `components/skins/<nom>/` qui exporte un `SkinDef`,
 puis l'enregistrer dans `components/skins/meta.ts` et `components/skins/index.ts`.
-Plan d'architecture : `docs/PLAN-skins.md`.
 
 ## Éditer le contenu
 
