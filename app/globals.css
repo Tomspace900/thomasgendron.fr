@@ -467,28 +467,59 @@ html[data-pill-hover] {
 .sys-bar.mini {
   padding-bottom: 7px;
 }
+/* Repliée, la jauge passe en négatif, strictement noir ou blanc : chaque
+   segment filtre ce qu'il y a derrière lui (niveaux de gris, inversion,
+   contraste poussé, après un flou qui gomme le texte dessous). Fond clair :
+   noir ; fond sombre : blanc. Le reste de la
+   jauge (la partie pas encore lue) reprend le même négatif, atténué. */
+.sys-bar {
+  --neg: blur(10px) grayscale(1) invert(1) contrast(14);
+}
+.sys-pill::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  left: calc(var(--p, 0) * 100%);
+  opacity: 0;
+  pointer-events: none;
+  -webkit-backdrop-filter: var(--neg);
+  backdrop-filter: var(--neg);
+}
 .sys-bar.mini .sys-pill {
   width: 134px;
   height: 5px;
   border-color: transparent;
-  background: rgba(22, 20, 18, 0.2);
+  background: transparent;
   box-shadow: none;
+  /* Les couleurs basculent d'un coup : seule la taille s'anime, une pilule
+     qui se resserre en jauge. */
+  transition:
+    width 0.32s var(--sys-ease),
+    height 0.32s var(--sys-ease),
+    transform 0.2s;
+}
+.sys-bar.mini .sys-pill::before {
+  opacity: 0.38;
 }
 .sys-bar.mini .sys-prog {
   opacity: 1;
+  background: transparent;
+  -webkit-backdrop-filter: var(--neg);
+  backdrop-filter: var(--neg);
+  transition: none;
 }
 .sys-bar.mini .sys-lbl {
   opacity: 0;
   transition-delay: 0s;
   transition-duration: 0.1s;
 }
-[data-skin="clean"] .sys-bar.mini .sys-pill {
-  background: rgba(127, 127, 127, 0.28);
-}
 .sys-bar.swon.mini .sys-pill {
   background: rgba(255, 255, 255, 0.88);
 }
-.sys-bar.swon.mini .sys-prog {
+.sys-bar.swon.mini .sys-prog,
+.sys-bar.swon.mini .sys-pill::before {
   opacity: 0;
 }
 .sys-bar.mini.drag .sys-pill {
@@ -506,7 +537,8 @@ html[data-pill-hover] {
     background: rgba(22, 20, 18, 0.9);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
   }
-  .sys-bar.mini:not(.swon):hover .sys-prog {
+  .sys-bar.mini:not(.swon):hover .sys-prog,
+  .sys-bar.mini:not(.swon):hover .sys-pill::before {
     opacity: 0;
   }
   .sys-bar.mini:not(.swon):hover .sys-lbl {
@@ -523,7 +555,8 @@ html[data-pill-hover] {
   height: 46px;
   background: rgba(22, 20, 18, 0.9);
 }
-.sys-bar.mini:focus-visible .sys-prog {
+.sys-bar.mini:focus-visible .sys-prog,
+.sys-bar.mini:focus-visible .sys-pill::before {
   opacity: 0;
 }
 .sys-bar.mini:focus-visible .sys-lbl {
@@ -657,6 +690,33 @@ html[data-onboarding] #stage {
 .sys-rail.fit .sys-card:hover {
   transform: translateY(-6px);
 }
+/* Survol simulé de l'onboarding (ordinateur) : le même que le vrai */
+.sys-rail.fit .sys-card.hov {
+  transform: translateY(-6px);
+}
+/* Flèche de souris de l'onboarding sur ordinateur */
+.sys-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 335;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+  transition: opacity 0.25s;
+  will-change: transform;
+}
+.sys-cursor.on {
+  opacity: 1;
+}
+.sys-cursor svg {
+  display: block;
+  transform-origin: 2px 2px;
+  transition: transform 0.1s;
+}
+.sys-cursor.press svg {
+  transform: scale(0.86);
+}
 .sys-card.tap .sys-shot {
   transform: scale(0.96);
 }
@@ -701,8 +761,37 @@ html[data-onboarding] #stage {
     transform: translateY(70px) scale(0.9);
   }
 }
-.sys-switcher.waiting .sys-card {
-  opacity: 0;
+
+/* Squelette : carte aux couleurs du skin, un reflet passe tant que l'aperçu
+   n'est pas là ; l'aperçu se pose ensuite en fondu. */
+.sys-shot.ske::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 70%
+  );
+  background-size: 250% 100%;
+  animation: sys-ske 1.3s ease-in-out infinite;
+}
+@keyframes sys-ske {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -20% 0;
+  }
+}
+.sys-shot.fresh > :not(.sys-touch) {
+  animation: sys-fresh 0.35s ease both;
+}
+@keyframes sys-fresh {
+  from {
+    opacity: 0;
+  }
 }
 
 /* Page qui vole (zoom FLIP) ou glisse (époque voisine) */
@@ -748,6 +837,7 @@ html[data-intro] .sys-blocker {
   }
 }
 .sys-ntc {
+  position: relative;
   pointer-events: auto;
   display: grid;
   grid-template-columns: 38px minmax(0, 1fr);
@@ -774,6 +864,109 @@ html[data-intro] .sys-blocker {
   transition:
     transform 0.45s var(--sys-ease),
     opacity 0.3s;
+}
+.sys-ntclose {
+  display: none;
+}
+
+/* « Ajouter aux contacts » : grande infobulle QR au survol, souris seulement.
+   Elle flotte au-dessus du bouton, sans rien décaler. */
+.sys-qr {
+  position: relative;
+  display: inline-flex;
+}
+.sys-qrtip {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sys-qrtip {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 12px);
+    z-index: 40;
+    display: grid;
+    gap: 10px;
+    width: 236px;
+    padding: 14px;
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: left;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(6px);
+    transition:
+      opacity 0.18s,
+      transform 0.18s var(--sys-ease),
+      visibility 0s linear 0.18s;
+  }
+  .sys-qr:hover .sys-qrtip,
+  .sys-qr:focus-within .sys-qrtip {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition-delay: 0.12s, 0.12s, 0s;
+  }
+  .sys-qrimg {
+    display: block;
+    width: 208px;
+    height: 208px;
+    background: #fff;
+  }
+  .sys-qrimg > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .sys-qrhint {
+    display: block;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .sys-ntclose {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(58, 55, 52, 0.92);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    color: rgba(255, 255, 255, 0.85);
+    cursor: pointer;
+    opacity: 0;
+    transform: scale(0.8);
+    transition:
+      opacity 0.15s,
+      transform 0.15s var(--sys-ease);
+  }
+  .sys-ntclose svg {
+    width: 8px;
+    height: 8px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+  .sys-ntclose:hover {
+    background: rgba(80, 76, 72, 0.95);
+    color: #fff;
+  }
+  .sys-ntc:hover .sys-ntclose,
+  .sys-ntc:focus-within .sys-ntclose {
+    opacity: 1;
+    transform: none;
+  }
+  .sys-ntclose:focus-visible {
+    outline: 2px solid #ffd500;
+    outline-offset: 1px;
+  }
 }
 .sys-ntc:focus-visible {
   outline: 3px solid #ffd500;

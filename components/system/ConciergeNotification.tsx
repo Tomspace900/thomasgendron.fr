@@ -292,6 +292,22 @@ export function ConciergeNotification({
             }
           }}
         >
+          {/* Comme une notification macOS : la croix n'apparaît qu'au survol
+              (ou au focus clavier), et seulement avec une souris. */}
+          <button
+            type="button"
+            className="sys-ntclose"
+            aria-label={dict.system.closeNotification}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              hide();
+            }}
+          >
+            <svg viewBox="0 0 10 10" aria-hidden>
+              <path d="M2 2l6 6M8 2L2 8" />
+            </svg>
+          </button>
           <span className="sys-nti" data-ic={skin} aria-hidden title={year}>
             <Icon skin={skin} />
           </span>

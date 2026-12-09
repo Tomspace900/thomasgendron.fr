@@ -161,7 +161,7 @@ export function Page({ dict, locale, personas, contactQr }: PageProps) {
                 qrSvg={contactQr}
                 qrHint={dict.contact.qrHint}
                 className="word-link"
-                panelClassName="w95-raised mt-2 font-[Arial,Helvetica,sans-serif] text-[12px] text-black"
+                panelClassName="w95-raised font-[Arial,Helvetica,sans-serif] text-[12px] text-black"
               >
                 {dict.contact.addContact}
               </AddToContacts>{" "}

@@ -32,6 +32,7 @@ export type Dictionary = {
     openCard: string;
     conciergeTitle: string;
     now: string;
+    closeNotification: string;
     scrollTop: string;
   };
   /** Chrome du skin word (pastiche Word 97) */

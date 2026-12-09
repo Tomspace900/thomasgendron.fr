@@ -1,14 +1,18 @@
 # Checklist manuelle, issue #8 (sélecteur de skins « multitâche »)
 
-À dérouler sur appareils réels avant de fusionner. Pour rejouer l'onboarding : supprimer la clé `tg-onboarded` du localStorage (ou navigation privée). Pour forcer la notification du concierge : `sessionStorage.setItem('tg-visits', '3')` puis recharger, elle arrive après environ 10 s.
+À dérouler sur appareils réels avant de fusionner. Pour rejouer l'onboarding : supprimer le cookie `skin` (ou navigation privée). Il revient à chaque chargement tant que le visiteur n'a jamais choisi un autre skin. Pour forcer la notification du concierge : `sessionStorage.setItem('tg-visits', '3')` puis recharger, elle arrive après environ 10 s.
 
 ## Partout (mobile et ordinateur)
 
 - [ ] Première visite : le multitâche s'affiche dès la première image (fond teinté, aucun flash de la page), les 4 cartes montent, la séquence joue puis ouvre le skin en cours. Aucune saisie (clic, molette, clavier) n'est prise pendant l'animation.
+- [ ] Au chargement de l'onboarding, aucun clignement : les cartes n'apparaissent qu'une fois, en montant.
+- [ ] Réseau lent : les 4 cartes montent tout de suite en squelettes aux couleurs de leur skin (un reflet passe dessus), chaque aperçu s'y pose en fondu dès qu'il arrive ; l'animation démarre une fois les aperçus là (1,5 s au plus).
+- [ ] L'onboarding revient à chaque chargement tant que le cookie `skin` n'existe pas ; après avoir choisi un autre skin, il ne revient plus.
 - [ ] Deuxième visite : pas d'onboarding.
 - [ ] `prefers-reduced-motion` activé : pas d'onboarding, pas de zoom, les encres de StylePress sont immobiles, le changement de skin reste possible.
 - [ ] La pilule (année + 4 points) est identique dans les 4 skins, au-dessus de la zone de sécurité. Sur Word (≥ 640 px), elle passe au-dessus de la barre d'état.
 - [ ] Au-delà de 80 px de défilement, la pilule se replie en trait 134x5 qui sert de jauge de lecture ; elle se redéploie après 24 px de remontée ; toujours dépliée sous 80 px.
+- [ ] Repliée, la jauge passe en négatif, strictement noire ou blanche : noire sur fond clair, blanche sur fond sombre, toujours un trait plein (même au-dessus du texte).
 - [ ] Toucher ou cliquer la pilule ouvre le multitâche ; la carte en cours porte l'anneau blanc ; le fond prend la teinte de la carte visée (transition 0,6 s).
 - [ ] Choisir une autre carte : zoom jusqu'au plein écran, bascule réelle sans saut visible, la lecture reprend à la même section (ancre conservée).
 - [ ] Toucher le fond, la pilule ou Échap ramène à la page, à la même position.
@@ -29,11 +33,12 @@
 ## Android (Chrome)
 
 - [ ] Barre du navigateur teintée selon le skin (Word `#1d2c8f`, Graphic `#b3256f`, Vercel `#141a26`, .md `#1d5a44`) et selon la carte visée dans le multitâche.
+- [ ] Après le choix d'une carte (ou Échap), la teinte reste celle du skin affiché, pas le bleu Word.
 - [ ] Vibration de 10 ms au seuil de chaque geste (pilule vers le haut à 60 px, sur le côté à 22 %, carte vers le bas à 80 px).
 - [ ] Vibration légère (6 ms) à l'arrivée d'une notification, seulement si la page a déjà reçu une interaction (limite du navigateur).
 - [ ] Multitâche mobile : file horizontale en scroll-snap, voisines visibles.
 - [ ] Glisser une carte vers le bas l'ouvre (80 px ou par vitesse), sinon elle revient.
-- [ ] Onboarding mobile : départ à 450 ms, défilement jusqu'au bout, retour, toucher, ouverture.
+- [ ] Onboarding mobile : on arrive sur le skin en cours (page déjà chargée), défilement vers le futur jusqu'à la dernière carte, retour sur le skin en cours, toucher, ouverture.
 - [ ] « Ajouter aux contacts » ouvre le `.vcf` et propose l'import dans Contacts (nom, poste, Canal+, e-mail, site, LinkedIn, GitHub, Instagram, note « Rencontré sur thomasgendron.fr »).
 
 ## iPhone (Safari)
@@ -49,7 +54,7 @@
 ## Ordinateur (Chrome, Safari, Firefox)
 
 - [ ] Multitâche en grille 2x2 à partir de 760 px ; le survol met une carte en focus.
-- [ ] Onboarding ordinateur : focus carte par carte toutes les 340 ms, toucher à 1520 ms.
+- [ ] Onboarding ordinateur : une flèche de souris se pose sur une carte prise au hasard, en survole une deuxième (vrai survol : fond teinté, anneau, carte soulevée), finit sur le skin en cours et clique ; trajets courbes et décélérés, départ différent à chaque visite.
 - [ ] Survol ou focus clavier de la pilule repliée : elle se redéploie.
 - [ ] Clavier : ←/→ sur la pilule change d'époque (animé, ancre conservée) ; Entrée ouvre le multitâche ; ←/→ déplace le focus entre les cartes ; Échap ramène.
 - [ ] Trackpad sur la pilule : deux doigts vers le haut ouvrent le multitâche ; deux doigts sur le côté changent d'époque ; l'inertie ne déclenche pas un second changement.
@@ -60,7 +65,8 @@
 - [ ] Safari macOS et Chrome : un glissement horizontal sur la pilule ou une carte ne déclenche pas le retour arrière du navigateur.
 - [ ] Glisser à la souris (pilule, cartes, notification) se comporte comme au doigt.
 - [ ] Notification en haut à droite, 370 px de large.
-- [ ] « Ajouter aux contacts » déplie un QR qui pointe vers `https://www.thomasgendron.fr/contact.vcf?lang=…` ; il se scanne avec l'appareil photo d'un téléphone et propose l'import du contact.
+- [ ] Survol de la notification : une petite croix ronde apparaît en haut à droite ; elle ferme la notification (sans couper le concierge).
+- [ ] Survol de « Ajouter aux contacts » : une grande infobulle QR apparaît au-dessus du bouton sans décaler la page ; le QR pointe vers `https://www.thomasgendron.fr/contact.vcf?lang=…` et se scanne avec l'appareil photo d'un téléphone. Le clic télécharge le `.vcf`.
 
 ## Points connus
 

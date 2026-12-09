@@ -532,7 +532,7 @@ export function DocumentBody({
                     qrSvg={contactQr}
                     qrHint={dict.contact.qrHint}
                     className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
-                    panelClassName="my-2 rounded-md border border-dashed border-[#cfc9bc] bg-white text-xs text-[#1c1b18]"
+                    panelClassName="rounded-md border border-dashed border-[#cfc9bc] bg-white text-xs text-[#1c1b18]"
                   >
                     {dict.contact.addContact}
                   </AddToContacts>

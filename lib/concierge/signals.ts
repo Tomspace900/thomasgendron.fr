@@ -30,8 +30,10 @@ export function detectSource(referrer: string, search: string): VisitSource {
 }
 
 /**
- * Compte les visites (jours distincts) sans rien envoyer nulle part.
- * Incrémenté une seule fois par session grâce à sessionStorage.
+ * Compte les visites sans rien envoyer nulle part. localStorage garde le
+ * total ; sessionStorage marque l'onglet comme déjà compté, pour qu'un
+ * rechargement ne gonfle pas le compteur (un nouvel onglet compte comme une
+ * nouvelle visite).
  */
 export function readAndBumpVisitCount(): number {
   try {

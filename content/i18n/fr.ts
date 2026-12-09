@@ -32,6 +32,7 @@ export const fr = {
     openCard: "Ouvrir la version {name}, {year}",
     conciergeTitle: "Concierge",
     now: "maintenant",
+    closeNotification: "Fermer la notification",
     scrollTop: "Thomas Gendron, revenir en haut de la page",
   },
   word: {

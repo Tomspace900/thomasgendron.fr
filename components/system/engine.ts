@@ -47,7 +47,6 @@ const EASE = "cubic-bezier(.3,.7,.2,1)";
 const FLY_MS = 400;
 const SIDE_MS = 340;
 const GAP = 16;
-const ONBOARD_KEY = "tg-onboarded";
 
 const ICON: Record<Skin, string> = {
   word: "linear-gradient(135deg,#000080,#1084d0)",
@@ -131,6 +130,9 @@ export class MultitaskEngine {
   private mini = false;
   private cleanups: (() => void)[] = [];
   private cardCleanups: (() => void)[] = [];
+  /** Flèche de souris de l'onboarding sur ordinateur (sur body, hors React) */
+  private cursor: HTMLElement | null = null;
+  private cursorRaf = 0;
 
   constructor(
     bar: HTMLButtonElement,
@@ -385,6 +387,8 @@ export class MultitaskEngine {
       shot.style.width = `${cw}px`;
       shot.style.height = `${H * k}px`;
       shot.style.background = tintOf(name);
+      // Squelette (reflet qui passe) tant que l'aperçu n'est pas posé
+      if (i !== this.era) shot.classList.add("ske");
       c.append(lab, shot);
       c.addEventListener("mouseenter", () => {
         if (fit && this.mode === "nav" && !this.cd) this.setFocus(i);
@@ -395,6 +399,11 @@ export class MultitaskEngine {
       const mount = (view: View | null) => {
         this.views[i] = view;
         if (!view) return;
+        // Aperçu arrivé après coup (onboarding) : il se pose en fondu
+        if (shot.classList.contains("ske") && this.mode === "intro") {
+          shot.classList.add("fresh");
+        }
+        shot.classList.remove("ske");
         view.frame.style.transform = `scale(${k})`;
         shot.append(view.frame);
         view.place(this.anchor, k);
@@ -721,7 +730,9 @@ export class MultitaskEngine {
   };
 
   private onRailScroll = () => {
-    if (this.rail.classList.contains("fit")) return;
+    // Multitâche refermé : la file revient à 0 quand on vide les cartes, ce
+    // défilement-là ne doit pas déplacer le focus (ni la teinte du navigateur).
+    if (!this.open || this.rail.classList.contains("fit")) return;
     const mid = this.rail.scrollLeft + this.rail.clientWidth / 2;
     let best = 0;
     let d = Infinity;
@@ -1059,15 +1070,25 @@ export class MultitaskEngine {
     html.dataset.intro = "";
     delete html.dataset.onboarding;
     window.scrollTo({ top: 0, behavior: "instant" });
+    // Les cartes montent tout de suite, en squelettes aux couleurs de leur
+    // skin ; les aperçus s'y posent en fondu dès qu'ils arrivent. « enter »
+    // AVANT de les construire : sinon elles naissent visibles (le focus
+    // calcule leur style) et on voit un clignement.
+    this.sw.classList.add("enter");
     this.openSwitcher(true, "intro");
-    this.sw.classList.add("waiting");
+    this.later(() => this.sw.classList.remove("enter"), 800);
 
     const others = skinMeta
       .map(({ name }) => name)
       .filter((_, j) => j !== this.era);
-    await Promise.race([
-      Promise.all(others.map((n) => loadPreview(this.deps.locale, n))),
-      new Promise((r) => setTimeout(r, 1500)),
+    // La chorégraphie attend que les cartes aient fini de monter et que les
+    // aperçus soient là (1,5 s au plus : au-delà, on joue avec les squelettes).
+    await Promise.all([
+      Promise.race([
+        Promise.all(others.map((n) => loadPreview(this.deps.locale, n))),
+        new Promise((r) => setTimeout(r, 1500)),
+      ]),
+      new Promise((r) => setTimeout(r, 650)),
     ]);
     // Laisse les aperçus se monter dans leurs cartes
     await new Promise((r) => requestAnimationFrame(() => r(null)));
@@ -1076,20 +1097,19 @@ export class MultitaskEngine {
     const T = 450;
     const finish = () => {
       window.removeEventListener("keydown", blockKeys, true);
+      // Rien à mémoriser : l'onboarding revient tant que le visiteur n'a
+      // jamais choisi un autre skin (pas de cookie « skin »).
       delete html.dataset.intro;
-      try {
-        localStorage.setItem(ONBOARD_KEY, "1");
-      } catch {
-        /* stockage bloqué : l'onboarding reviendra */
-      }
     };
-    const tapCard = () => {
+    const tapCard = (ripple = true) => {
       const c = this.rail.children[DEF] as HTMLElement | undefined;
       const shot = c?.querySelector(".sys-shot");
       if (c && shot) {
-        const t = document.createElement("span");
-        t.className = "sys-touch";
-        shot.append(t);
+        if (ripple) {
+          const t = document.createElement("span");
+          t.className = "sys-touch";
+          shot.append(t);
+        }
         c.classList.add("tap");
       }
       this.later(() => {
@@ -1099,24 +1119,163 @@ export class MultitaskEngine {
       }, 260);
     };
 
-    this.sw.classList.remove("waiting");
-    this.sw.classList.add("enter");
-    this.later(() => this.sw.classList.remove("enter"), 800);
-
     if (!this.rail.classList.contains("fit")) {
-      this.center(0, false);
-      this.later(() => this.glide(skinMeta.length - 1, 1300), T);
+      // Mobile : on part du skin en cours (sa page est déjà là), on glisse
+      // vers le futur jusqu'à la dernière carte, puis on revient et on tape.
+      this.later(() => this.glide(skinMeta.length - 1, 1200), T);
       this.later(() => {
-        this.glide(DEF, 700);
+        this.glide(DEF, 800);
         this.setFocus(DEF);
-      }, T + 1450);
-      this.later(tapCard, T + 2250);
+      }, T + 1400);
+      this.later(tapCard, T + 2350);
     } else {
-      this.setFocus(0);
-      [1, 2, 3].forEach((i, n) => this.later(() => this.setFocus(i), T + n * 340));
-      this.later(() => this.setFocus(DEF), T + 1220);
-      this.later(tapCard, T + 1520);
+      // Ordinateur : la grille montre déjà les 4 cartes. Une flèche de souris
+      // se pose sur une carte au hasard, en survole une autre (vrai survol :
+      // teinte du fond, anneau, carte soulevée), finit sur le skin en cours
+      // et clique.
+      void this.introCursor(DEF, () => tapCard(false));
     }
+  }
+
+  /** Point visé sur une carte : jamais pile au centre, comme une vraie main. */
+  private cardPoint(i: number) {
+    const shot = this.shotOf(i);
+    if (!shot) return null;
+    const r = shot.getBoundingClientRect();
+    const jitter = () => 0.34 + Math.random() * 0.32;
+    return { x: r.left + r.width * jitter(), y: r.top + r.height * jitter() };
+  }
+
+  /** Survol simulé, identique au vrai (focus + carte soulevée). */
+  private introHover(i: number) {
+    this.cards().forEach((c, j) => c.classList.toggle("hov", j === i));
+    this.setFocus(i);
+  }
+
+  /**
+   * Ordre de visite : départ sur une autre carte tirée au hasard, une
+   * deuxième carte (celle qui donne le trajet le plus court), puis le skin
+   * en cours. Trois cartes en tout : assez pour montrer le survol, sans
+   * faire le tour complet.
+   */
+  private introRoute(def: number) {
+    const others = skinMeta.map((_, j) => j).filter((j) => j !== def);
+    const first = others[Math.floor(Math.random() * others.length)];
+    const center = (i: number) => {
+      const r = this.shotOf(i)?.getBoundingClientRect();
+      return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+    };
+    const len = (route: number[]) => {
+      let d = 0;
+      for (let k = 1; k < route.length; k++) {
+        const a = center(route[k - 1]);
+        const b = center(route[k]);
+        if (a && b) d += Math.hypot(b.x - a.x, b.y - a.y);
+      }
+      return d;
+    };
+    const routes = others
+      .filter((j) => j !== first)
+      .map((second) => [first, second, def]);
+    return routes.reduce((best, r) => (len(r) < len(best) ? r : best));
+  }
+
+  /**
+   * Onboarding ordinateur : la flèche apparaît sur une carte prise au
+   * hasard (déjà survolée), passe sur une deuxième d'un geste vif, finit
+   * sur le skin en cours et clique. Le survol ne se déclenche qu'à l'arrivée
+   * sur une carte, et la carte quittée redescend dès que la flèche sort.
+   */
+  private async introCursor(def: number, tap: () => void) {
+    const wait = (ms: number) =>
+      new Promise<void>((r) => this.later(() => r(), ms));
+    await wait(260);
+    const route = this.introRoute(def);
+    const pts = route.map((i) => this.cardPoint(i));
+    if (pts.some((p) => !p)) return tap();
+    const points = pts as { x: number; y: number }[];
+
+    const c = document.createElement("span");
+    c.className = "sys-cursor";
+    c.setAttribute("aria-hidden", "true");
+    c.innerHTML =
+      '<svg viewBox="0 0 20 28" width="20" height="28"><path d="M2 2v19.5l4.9-4.6 3.4 8 3.5-1.5-3.3-7.8h6.8Z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+    // Arrive d'un poil plus loin et se pose sur la première carte
+    const from = { x: points[0].x + 46, y: points[0].y + 54 };
+    this.placeCursor(c, from);
+    document.body.append(c);
+    this.cursor = c;
+    void c.offsetWidth;
+    c.classList.add("on");
+    await this.glideCursor(from, points[0], 400);
+    this.introHover(route[0]);
+
+    for (let k = 1; k < route.length; k++) {
+      // Un temps d'arrêt un peu irrégulier, comme quelqu'un qui regarde
+      await wait(k === 1 ? 360 : 260 + Math.random() * 120);
+      const left = route[k - 1];
+      this.later(() => this.cards()[left]?.classList.remove("hov"), 140);
+      const d = Math.hypot(
+        points[k].x - points[k - 1].x,
+        points[k].y - points[k - 1].y,
+      );
+      // Plus c'est loin, plus c'est long (loi de Fitts, en gros)
+      await this.glideCursor(
+        points[k - 1],
+        points[k],
+        Math.round(Math.min(600, 320 + d * 0.34)),
+      );
+      this.introHover(route[k]);
+    }
+
+    await wait(360);
+    c.classList.add("press");
+    tap();
+    window.setTimeout(() => c.classList.remove("on"), 260);
+    window.setTimeout(() => c.remove(), 600);
+    this.cursor = null;
+    this.cards().forEach((card) => card.classList.remove("hov"));
+  }
+
+  private placeCursor(c: HTMLElement, p: { x: number; y: number }) {
+    // La pointe de la flèche est en (2, 2) dans le SVG
+    c.style.transform = `translate3d(${p.x - 2}px, ${p.y - 2}px, 0)`;
+  }
+
+  /**
+   * Trajet d'une main : légère courbe (Bézier quadratique) et profil
+   * « minimum jerk » (démarrage doux, freinage doux), pas une ligne droite
+   * à vitesse constante.
+   */
+  private glideCursor(
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    ms: number,
+  ) {
+    const c = this.cursor;
+    if (!c) return Promise.resolve();
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const bow = 0.16; // creux de la courbe, en part de la distance
+    const ctrl = {
+      x: (from.x + to.x) / 2 - dy * bow,
+      y: (from.y + to.y) / 2 + dx * bow,
+    };
+    return new Promise<void>((resolve) => {
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const t = Math.min(1, (now - t0) / ms);
+        const e = t * t * t * (10 - 15 * t + 6 * t * t);
+        const u = 1 - e;
+        this.placeCursor(c, {
+          x: u * u * from.x + 2 * u * e * ctrl.x + e * e * to.x,
+          y: u * u * from.y + 2 * u * e * ctrl.y + e * e * to.y,
+        });
+        if (t < 1) this.cursorRaf = requestAnimationFrame(step);
+        else resolve();
+      };
+      this.cursorRaf = requestAnimationFrame(step);
+    });
   }
 
   // ------------------------------------------------------ branchements
@@ -1167,6 +1326,9 @@ export class MultitaskEngine {
 
   destroy() {
     this.stop();
+    cancelAnimationFrame(this.cursorRaf);
+    this.cursor?.remove();
+    this.cursor = null;
     this.cleanups.forEach((fn) => fn());
     this.cleanups = [];
     this.clearCards();
