@@ -1,7 +1,8 @@
 import { SectionHeading } from "../SectionHeading";
-import { ButtonLink } from "../ui/button";
+import { ButtonLink, buttonClass } from "../ui/button";
+import { AddToContacts } from "@/components/system/AddToContacts";
 import type { PersonaData } from "../../types";
-import type { Dictionary } from "@/content/i18n";
+import type { Dictionary, Locale } from "@/content/i18n";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
 
@@ -14,10 +15,14 @@ const HOVER: Record<PersonaData["key"], string> = {
 
 export function Contact({
   dict,
+  locale,
   personas,
+  contactQr,
 }: {
   dict: Dictionary;
+  locale: Locale;
   personas: PersonaData[];
+  contactQr: string | null;
 }) {
   const marqueeText =
     Array(6).fill(dict.contact.marquee).join(" ✳\uFE0E ") + " ✳\uFE0E\u00A0";
@@ -58,6 +63,18 @@ export function Contact({
             >
               ↓ {dict.contact.cvButton}
             </ButtonLink>
+            <AddToContacts
+              locale={locale}
+              qrSvg={contactQr}
+              qrHint={dict.contact.qrHint}
+              className={cn(
+                buttonClass("outline", "lg"),
+                "text-paper",
+              )}
+              panelClassName="border-3 border-paper bg-paper font-mono text-ink shadow-[5px_5px_0_var(--color-rose)]"
+            >
+              + {dict.contact.addContact}
+            </AddToContacts>
           </div>
 
           <nav

@@ -3,8 +3,8 @@ import { DocHeading } from "./DocHeading";
 import { Debrief } from "./Debrief";
 import { PhotoCollage } from "./PhotoCollage";
 import { ProjectsList } from "./ProjectsList";
-import { EraDeckSwitcher } from "../EraDeckSwitcher";
 import type { PageProps } from "../types";
+import { AddToContacts } from "@/components/system/AddToContacts";
 import { experience } from "@/content/experience";
 import { site } from "@/content/site";
 
@@ -13,7 +13,7 @@ import { site } from "@/content/site";
  * de l'espace de travail Word. Times New Roman, tableaux à bordures,
  * légendes de figures - l'anti-design assumé.
  */
-export function Page({ dict, locale, personas }: PageProps) {
+export function Page({ dict, locale, personas, contactQr }: PageProps) {
   const marqueeText =
     Array(6).fill(dict.contact.marquee).join(" ✳\uFE0E ") + " ✳\uFE0E\u00A0";
 
@@ -29,16 +29,13 @@ export function Page({ dict, locale, personas }: PageProps) {
           <p className="mt-4 italic">{dict.hero.tagline}</p>
         </section>
 
-        {/* --- L'unique encart : pourquoi quatre styles, et la frise chronologique --- */}
+        {/* --- L'unique encart : pourquoi quatre styles --- */}
         <section className="mt-8">
           <div className="border border-black p-3 sm:p-4">
             <p className="font-bold">{dict.manifesto.punch}</p>
             <p className="mt-2 text-justify text-[14px]">
               {dict.manifesto.body}
             </p>
-            <div className="mt-4 border-t border-black/30 pt-1">
-              <EraDeckSwitcher dict={dict} surface="word" />
-            </div>
           </div>
         </section>
 
@@ -157,6 +154,18 @@ export function Page({ dict, locale, personas }: PageProps) {
                 {dict.contact.cvButton}
               </a>{" "}
               <span className="text-[13px] italic">(.pdf, 1 page)</span>
+            </li>
+            <li className="mb-1">
+              <AddToContacts
+                locale={locale}
+                qrSvg={contactQr}
+                qrHint={dict.contact.qrHint}
+                className="word-link"
+                panelClassName="w95-raised mt-2 font-[Arial,Helvetica,sans-serif] text-[12px] text-black"
+              >
+                {dict.contact.addContact}
+              </AddToContacts>{" "}
+              <span className="text-[13px] italic">(.vcf)</span>
             </li>
             {personas.map((p) => (
               <li key={p.key} className="mb-1">

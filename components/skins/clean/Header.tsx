@@ -19,7 +19,11 @@ export function Header({ dict, locale }: HeaderProps) {
         {dict.header.skipToContent}
       </a>
       <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
-        <a href="#top" className="text-sm font-semibold tracking-tight">
+        <a
+          href="#top"
+          aria-label={dict.system.scrollTop}
+          className="text-sm font-semibold tracking-tight"
+        >
           Thomas Gendron
         </a>
         <nav

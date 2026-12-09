@@ -12,7 +12,13 @@ const REVEAL_AT = 0.5;
  * le titre géant le dit déjà, en beaucoup plus gros. Il n'apparaît qu'une fois
  * ce titre quitté - une demi-hauteur d'écran - et sert alors de retour en haut.
  */
-export function HeaderName({ label }: { label: string }) {
+export function HeaderName({
+  label,
+  ariaLabel,
+}: {
+  label: string;
+  ariaLabel: string;
+}) {
   const { scrollY } = useScroll();
   const [shown, setShown] = useState(false);
 
@@ -26,7 +32,7 @@ export function HeaderName({ label }: { label: string }) {
   return (
     <a
       href="#top"
-      aria-label="Thomas Gendron - retour en haut"
+      aria-label={ariaLabel}
       // Masqué : on le retire aussi du clavier et du survol, sinon on
       // attraperait un lien invisible en tabulant depuis le haut de page.
       aria-hidden={!shown}

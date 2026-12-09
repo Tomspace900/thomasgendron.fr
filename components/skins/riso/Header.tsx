@@ -11,7 +11,7 @@ export function Header({ dict, locale }: HeaderProps) {
       >
         {dict.header.skipToContent}
       </a>
-      <HeaderName label="Thomas Gendron" />
+      <HeaderName label="Thomas Gendron" ariaLabel={dict.system.scrollTop} />
       <LocaleSwitcher current={locale} />
     </header>
   );

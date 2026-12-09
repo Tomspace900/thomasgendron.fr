@@ -6,9 +6,9 @@ import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
 import { useExpandable } from "@/lib/hooks/useExpandable";
 import { useProjectDialog } from "@/lib/hooks/useProjectDialog";
-import { EraDeckSwitcher } from "../EraDeckSwitcher";
 import { ProjectCardCover, ProjectGallery } from "../ProjectMedia";
 import type { PageProps } from "../types";
+import { AddToContacts } from "@/components/system/AddToContacts";
 import { Debrief } from "./Debrief";
 import { PhotosSection } from "./PhotosSection";
 import { useMarkdownMode } from "./modeStore";
@@ -56,7 +56,12 @@ function SectionTitle({
   );
 }
 
-export function DocumentBody({ dict, locale, personas }: PageProps) {
+export function DocumentBody({
+  dict,
+  locale,
+  personas,
+  contactQr,
+}: PageProps) {
   const mode = useMarkdownMode();
   const rendered = mode === "rendered";
   const {
@@ -140,7 +145,6 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
             <p className="mt-1.5 text-[13.5px] leading-6 text-[#55524b]">
               {dict.manifesto.body}
             </p>
-            <EraDeckSwitcher dict={dict} surface="markdown" />
           </div>
         </section>
 
@@ -451,6 +455,15 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
                 >
                   {dict.contact.cvButton}
                 </a>
+                <AddToContacts
+                  locale={locale}
+                  qrSvg={contactQr}
+                  qrHint={dict.contact.qrHint}
+                  className="rounded-md border border-[#c9c3b6] bg-[#f3f0e8] px-4 py-2 font-geist-m text-xs font-medium text-[#1c1b18] transition-colors hover:border-[#8f897d] hover:bg-[#eae6dc]"
+                  panelClassName="rounded-md border border-dashed border-[#cfc9bc] bg-white font-geist-m text-xs text-[#1c1b18]"
+                >
+                  {dict.contact.addContact}
+                </AddToContacts>
                 <a
                   href="/llms.txt"
                   target="_blank"
@@ -511,6 +524,19 @@ export function DocumentBody({ dict, locale, personas }: PageProps) {
                     {dict.contact.cvButton}
                   </a>
                   <span className="text-[#9a958b]">]({site.cvPath})</span>
+                </li>
+                <li>
+                  <span className="text-[#9a958b]">- [</span>
+                  <AddToContacts
+                    locale={locale}
+                    qrSvg={contactQr}
+                    qrHint={dict.contact.qrHint}
+                    className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
+                    panelClassName="my-2 rounded-md border border-dashed border-[#cfc9bc] bg-white text-xs text-[#1c1b18]"
+                  >
+                    {dict.contact.addContact}
+                  </AddToContacts>
+                  <span className="text-[#9a958b]">]({site.vcardPath})</span>
                 </li>
                 <li>
                   <span className="text-[#9a958b]">- [</span>

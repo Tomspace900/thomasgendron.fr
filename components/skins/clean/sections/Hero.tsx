@@ -1,5 +1,4 @@
 import type { Dictionary } from "@/content/i18n";
-import { EraDeckSwitcher } from "../../EraDeckSwitcher";
 import { skinMeta, type Skin } from "../../meta";
 import { cn } from "@/lib/cn";
 
@@ -29,7 +28,7 @@ export function Hero({ dict }: { dict: Dictionary }) {
         {dict.hero.tagline}
       </p>
 
-      {/* L'unique encart : pourquoi quatre styles, et la frise chronologique */}
+      {/* L'unique encart : pourquoi quatre styles */}
       <div className="v-card mt-10 max-w-2xl rounded-xl border border-c-border bg-c-card px-4 py-5 sm:p-6">
         <div aria-hidden className="mb-4 flex items-center gap-1.5">
           {skinMeta.map(({ name }) => (
@@ -42,10 +41,6 @@ export function Hero({ dict }: { dict: Dictionary }) {
         <p className="mt-2 text-sm leading-6 text-c-muted">
           {dict.manifesto.body}
         </p>
-
-        <div className="mt-5 border-t border-c-border pt-1">
-          <EraDeckSwitcher dict={dict} surface="clean" />
-        </div>
       </div>
     </section>
   );

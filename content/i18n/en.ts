@@ -22,10 +22,17 @@ export const en = {
     markdown: { year: "2026", subtitle: "Structured plain text" },
   },
   manifesto: {
-    punch: "Pick a style",
+    punch: "One content, four styles",
     body: "These days anyone can ship a good-looking front-end in a single prompt. Form proves nothing anymore. So while I was at it, I made four of them, the content stays the same.",
-    pick: "Try one:",
-    openStyle: "Open",
+  },
+  system: {
+    pillLabel: "{name} version, {year}. See all 4 versions of the site",
+    backToPage: "Back to the page",
+    switcherLabel: "The 4 versions of the site",
+    openCard: "Open the {name} version, {year}",
+    conciergeTitle: "Concierge",
+    now: "now",
+    scrollTop: "Thomas Gendron, back to the top of the page",
   },
   word: {
     docTitle: "Microsoft Word - thomasgendron_Resume_FINAL_v5(1).doc",
@@ -161,9 +168,7 @@ export const en = {
     showLess: "Show fewer",
   },
   concierge: {
-    mute: "Hush",
-    unmute: "Wake the concierge",
-    muted: "Concierge muted.",
+    mute: "Don't disturb me again",
     why: "How I know that",
     whyTitle: "Observed signals",
     offline: "pre-written line (no API key)",
@@ -183,6 +188,8 @@ export const en = {
     cvButton: "Download my resume",
     socialsLabel: "Social links",
     marquee: "Open to offers",
+    addContact: "Add to contacts",
+    qrHint: "Scan with your phone: my card opens straight in your contacts.",
   },
   footer: {
     credits: "Designed & built by Thomas Gendron",

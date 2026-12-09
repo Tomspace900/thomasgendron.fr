@@ -75,6 +75,7 @@ function predictNext(state: EngineState): TriggerId | null {
   return order.find((t) => !state.fired.includes(t)) ?? null;
 }
 
+/** « Ne plus me déranger » : mémorisé d'une visite à l'autre. */
 const MUTE_KEY = "tg-concierge-muted";
 const MESSAGE_LIFETIME_MS = 14_000;
 const TICK_MS = 2_000;
@@ -91,7 +92,7 @@ function subscribeMute(onChange: () => void) {
 
 function readMuted(): boolean {
   try {
-    return sessionStorage.getItem(MUTE_KEY) === "1";
+    return localStorage.getItem(MUTE_KEY) === "1";
   } catch {
     return false;
   }
@@ -99,8 +100,8 @@ function readMuted(): boolean {
 
 function writeMuted(next: boolean) {
   try {
-    if (next) sessionStorage.setItem(MUTE_KEY, "1");
-    else sessionStorage.removeItem(MUTE_KEY);
+    if (next) localStorage.setItem(MUTE_KEY, "1");
+    else localStorage.removeItem(MUTE_KEY);
   } catch {
     /* stockage bloqué */
   }
@@ -110,6 +111,12 @@ function writeMuted(next: boolean) {
 type ConciergeValue = {
   message: ConciergeMessage | null;
   dismiss: () => void;
+  /**
+   * La présentation retient la réplique (dépliée, survolée, en plein geste,
+   * ou en attente pendant que le multitâche est ouvert) : sa durée de vie
+   * est suspendue jusqu'à `hold(false)`.
+   */
+  hold: (on: boolean) => void;
   muted: boolean;
   mute: () => void;
   unmute: () => void;
@@ -139,6 +146,7 @@ export function ConciergeProvider({
     (ConciergeMessage & { locale: Locale }) | null
   >(null);
   const muted = useSyncExternalStore(subscribeMute, readMuted, () => false);
+  const [held, setHeld] = useState(false);
   const [debrief, setDebrief] = useState<
     ConciergeValue["debrief"] & { locale: Locale }
   >({
@@ -447,11 +455,12 @@ export function ConciergeProvider({
   }, [prefetch]);
 
   // La réplique s'efface toute seule : elle passe, elle ne s'installe pas.
+  // Sauf quand la présentation la retient : le compte repart au relâchement.
   useEffect(() => {
-    if (!message) return;
+    if (!message || held) return;
     const id = setTimeout(() => setMessage(null), MESSAGE_LIFETIME_MS);
     return () => clearTimeout(id);
-  }, [message]);
+  }, [message, held]);
 
   const requestDebrief = useCallback(() => {
     if (activeDebrief.status !== "idle") return;
@@ -498,6 +507,7 @@ export function ConciergeProvider({
       value={{
         message: activeMessage,
         dismiss: () => setMessage(null),
+        hold: setHeld,
         muted,
         mute,
         unmute,
@@ -506,6 +516,45 @@ export function ConciergeProvider({
         snapshot,
       }}
     >
+      {children}
+    </ConciergeContext.Provider>
+  );
+}
+
+/**
+ * Pour les aperçus des skins (route /preview) : le même contrat, sans
+ * capteurs, sans appel à l'API, sans compter de visite.
+ */
+const inertValue: ConciergeValue = {
+  message: null,
+  dismiss: () => {},
+  hold: () => {},
+  muted: true,
+  mute: () => {},
+  unmute: () => {},
+  debrief: { text: "", status: "idle" },
+  requestDebrief: () => {},
+  snapshot: () => ({
+    source: "direct",
+    hour: 12,
+    isWeekend: false,
+    visitCount: 1,
+    section: "hero",
+    dwellSeconds: 0,
+    elapsedSeconds: 0,
+    scrolledPct: 0,
+    themeSwitches: 0,
+    theme: "riso",
+    themeSeconds: 0,
+    sectionsSeen: [],
+    device: "desktop",
+    locale: "fr",
+  }),
+};
+
+export function ConciergePreviewProvider({ children }: { children: ReactNode }) {
+  return (
+    <ConciergeContext.Provider value={inertValue}>
       {children}
     </ConciergeContext.Provider>
   );

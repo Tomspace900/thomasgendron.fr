@@ -8,7 +8,7 @@ import { Contact } from "./sections/Contact";
 import { InkWipe } from "./fx/InkWipe";
 import type { PageProps } from "../types";
 
-export function Page({ dict, locale, personas }: PageProps) {
+export function Page({ dict, locale, personas, contactQr }: PageProps) {
   return (
     <>
       <Hero dict={dict} />
@@ -23,7 +23,12 @@ export function Page({ dict, locale, personas }: PageProps) {
       <InkWipe from="bg-paper" to="bg-leaf" />
       <Debrief dict={dict} />
       <InkWipe from="bg-leaf" to="bg-ink" />
-      <Contact dict={dict} personas={personas} />
+      <Contact
+        dict={dict}
+        locale={locale}
+        personas={personas}
+        contactQr={contactQr}
+      />
     </>
   );
 }

@@ -14,7 +14,13 @@ export function Header({ dict, locale }: HeaderProps) {
 
       {/* Barre de titre */}
       <div className="flex h-7 items-center justify-between gap-2 bg-[linear-gradient(90deg,#000080_0%,#1084d0_100%)] pr-1 pl-2 text-white">
-        <p className="truncate font-bold">{dict.word.docTitle}</p>
+        <a
+          href="#top"
+          aria-label={dict.system.scrollTop}
+          className="truncate font-bold text-white"
+        >
+          {dict.word.docTitle}
+        </a>
         <span aria-hidden className="flex gap-0.5">
           {["_", "□", "✕"].map((glyph) => (
             <span

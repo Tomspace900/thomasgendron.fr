@@ -14,6 +14,8 @@ export type PageProps = {
   dict: Dictionary;
   locale: Locale;
   personas: PersonaData[];
+  /** QR SVG de la fiche contact (.vcf), généré côté serveur */
+  contactQr: string | null;
 };
 
 export type HeaderProps = {

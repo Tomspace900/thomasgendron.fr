@@ -1,15 +1,17 @@
 import type { ComponentType, SVGProps } from "react";
 import { SectionShell } from "../SectionShell";
-import { ButtonLink } from "../ui/button";
+import { ButtonLink, buttonClass } from "../ui/button";
+import { AddToContacts } from "@/components/system/AddToContacts";
 import {
   MailIcon,
+  UserIcon,
   DownloadIcon,
   GithubIcon,
   LinkedinIcon,
   InstagramIcon,
 } from "../ui/icons";
 import type { PersonaData } from "../../types";
-import type { Dictionary } from "@/content/i18n";
+import type { Dictionary, Locale } from "@/content/i18n";
 import { site } from "@/content/site";
 
 const PERSONA_ICON: Record<
@@ -23,10 +25,14 @@ const PERSONA_ICON: Record<
 
 export function Contact({
   dict,
+  locale,
   personas,
+  contactQr,
 }: {
   dict: Dictionary;
+  locale: Locale;
   personas: PersonaData[];
+  contactQr: string | null;
 }) {
   return (
     <>
@@ -50,6 +56,16 @@ export function Contact({
             <DownloadIcon size={16} />
             {dict.contact.cvButton}
           </ButtonLink>
+          <AddToContacts
+            locale={locale}
+            qrSvg={contactQr}
+            qrHint={dict.contact.qrHint}
+            className={buttonClass("outline")}
+            panelClassName="rounded-xl border border-c-border bg-white text-[#171717]"
+          >
+            <UserIcon size={16} />
+            {dict.contact.addContact}
+          </AddToContacts>
         </div>
         <nav
           aria-label={dict.contact.socialsLabel}

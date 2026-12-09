@@ -16,14 +16,23 @@ export type Dictionary = {
   };
   /** Libellés des positions du toggle de skin */
   skins: Record<Skin, string>;
-  /** Métadonnées chronologiques des 4 époques (frise & deck de cartes) */
+  /** Métadonnées chronologiques des 4 époques (pilule, multitâche) */
   skinEras: Record<Skin, { year: string; subtitle: string }>;
   /** Le « pourquoi quatre interfaces » - l'unique encart du hero */
   manifesto: {
     punch: string;
     body: string;
-    pick: string;
-    openStyle: string;
+  };
+  /** Couche système neutre : pilule, multitâche, notification */
+  system: {
+    /** `{name}` et `{year}` remplacés à l'affichage */
+    pillLabel: string;
+    backToPage: string;
+    switcherLabel: string;
+    openCard: string;
+    conciergeTitle: string;
+    now: string;
+    scrollTop: string;
   };
   /** Chrome du skin word (pastiche Word 97) */
   word: {
@@ -106,8 +115,6 @@ export type Dictionary = {
   /** Le concierge : une seule voix, une présentation par thème */
   concierge: {
     mute: string;
-    unmute: string;
-    muted: string;
     why: string;
     whyTitle: string;
     offline: string;
@@ -127,6 +134,8 @@ export type Dictionary = {
     cvButton: string;
     socialsLabel: string;
     marquee: string;
+    addContact: string;
+    qrHint: string;
   };
   footer: {
     credits: string;

@@ -2,20 +2,33 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
-  useState,
   useTransition,
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { Skin } from "./meta";
+import { scrollTopFor, type Anchor } from "@/lib/system/anchor";
+import { isFrozen, unfreeze } from "@/lib/system/stage";
+
+type SwitchOptions = {
+  /** Position de lecture à retrouver dans le nouveau skin */
+  anchor?: Anchor;
+  /**
+   * L'aperçu plein écran du skin visé, déjà en place (fin du zoom ou du
+   * glissement latéral) : il masque le vrai changement, puis s'efface.
+   */
+  cover?: HTMLElement | null;
+  /** Appelé quand le nouveau skin est affiché et le cover retiré */
+  onDone?: () => void;
+};
 
 type SkinSwitchContextValue = {
   current: Skin;
-  switchSkin: (target: Skin) => void;
+  switchSkin: (target: Skin, options?: SwitchOptions) => void;
   isPending: boolean;
 };
 
@@ -31,190 +44,84 @@ function setSkinCookie(skin: Skin) {
   document.cookie = `skin=${skin};path=/;max-age=31536000;samesite=lax`;
 }
 
-/**
- * Durées par thème QUITTÉ. La machine à états est pilotée par timers
- * (pas par les callbacks d'animation) : cover → hold (cookie + refresh
- * derrière l'écran, suspens minimal) → reveal → fin.
- */
-const TIMINGS: Record<Skin, { cover: number; hold: number; reveal: number }> = {
-  riso: { cover: 700, hold: 150, reveal: 750 },
-  clean: { cover: 300, hold: 100, reveal: 350 },
-  word: { cover: 200, hold: 900, reveal: 300 },
-  markdown: { cover: 250, hold: 100, reveal: 300 },
-};
+/** Fondu de sortie du cover, une fois le vrai skin peint dessous. */
+const COVER_FADE_MS = 150;
 
-type Phase = "cover" | "hold" | "reveal";
-type OverlayState = { from: Skin; target: Skin; phase: Phase };
+type Pending = { target: Skin } & SwitchOptions;
 
 /**
- * Monté dans le layout (il persiste au router.refresh) : chaque thème a sa
- * sortie de scène - rideau d'encre (riso), fondu (vercel), sablier (word).
+ * Le vrai changement de skin (cookie + rafraîchissement serveur), masqué
+ * derrière l'aperçu zoomé du multitâche : le cover montre le même contenu
+ * à la même position de lecture, la jointure ne se voit pas.
+ *
+ * Monté dans le layout, il persiste au `router.refresh`. Les anciennes
+ * transitions costumées (rideau d'encre, sablier…) sont archivées dans
+ * `components/skins/archive/CostumeOverlays.tsx`.
  */
 export function SkinTransitionProvider({
   skin,
-  wordWaitLabel,
   children,
 }: {
   skin: Skin;
-  wordWaitLabel: string;
   children: ReactNode;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const reduceMotion = useReducedMotion();
+  const pending = useRef<Pending | null>(null);
 
-  // L'overlay est stylé d'après le thème qu'on QUITTE.
-  const [overlay, setOverlay] = useState<OverlayState | null>(null);
-  const holdUntilRef = useRef(0);
-
-  function switchSkin(target: Skin) {
-    if (target === skin || overlay) return;
-    if (reduceMotion) {
+  const switchSkin = useCallback(
+    (target: Skin, options: SwitchOptions = {}) => {
+      if (pending.current) return;
+      if (target === skin) {
+        options.cover?.remove();
+        options.onDone?.();
+        return;
+      }
+      pending.current = { target, ...options };
       setSkinCookie(target);
       startTransition(() => router.refresh());
-      return;
-    }
-    const timings = TIMINGS[skin];
-    setOverlay({ from: skin, target, phase: "cover" });
-    setTimeout(() => {
-      setSkinCookie(target);
-      startTransition(() => router.refresh());
-      holdUntilRef.current = Date.now() + timings.hold;
-      setOverlay((state) =>
-        state?.phase === "cover" ? { ...state, phase: "hold" } : state,
-      );
-    }, timings.cover);
-  }
+    },
+    [router, skin],
+  );
 
-  // Nouveau monde rendu + suspens écoulé → on révèle, puis on nettoie.
+  // Nouveau skin rendu : on retrouve la position de lecture, on attend les
+  // polices (Geist n'est pas préchargée, la mise en page bouge encore), on
+  // corrige, puis on retire le cover.
   useEffect(() => {
-    if (!overlay) return;
+    const job = pending.current;
+    if (!job || isPending || skin !== job.target) return;
+    pending.current = null;
 
-    if (overlay.phase === "hold" && !isPending) {
-      const wait = Math.max(0, holdUntilRef.current - Date.now());
-      const id = setTimeout(
-        () =>
-          setOverlay((state) =>
-            state?.phase === "hold" ? { ...state, phase: "reveal" } : state,
-          ),
-        wait,
-      );
-      return () => clearTimeout(id);
-    }
+    const place = () => {
+      if (!job.anchor) return;
+      const y = scrollTopFor(document.documentElement, job.anchor);
+      window.scrollTo({ top: y, behavior: "instant" });
+    };
 
-    if (overlay.phase === "reveal") {
-      const id = setTimeout(
-        () => setOverlay(null),
-        TIMINGS[overlay.from].reveal,
-      );
-      return () => clearTimeout(id);
-    }
-  }, [overlay, isPending]);
+    (async () => {
+      if (isFrozen()) unfreeze(0);
+      place();
+      try {
+        await document.fonts.ready;
+      } catch {
+        /* pas d'API fonts : tant pis */
+      }
+      // Une image de plus pour laisser la mise en page se poser.
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      place();
+      const cover = job.cover;
+      if (cover) {
+        cover.style.transition = `opacity ${COVER_FADE_MS}ms ease`;
+        cover.style.opacity = "0";
+        window.setTimeout(() => cover.remove(), COVER_FADE_MS);
+      }
+      job.onDone?.();
+    })();
+  }, [skin, isPending]);
 
   return (
     <SkinSwitchContext.Provider value={{ current: skin, switchSkin, isPending }}>
       {children}
-      <AnimatePresence>
-        {overlay && (
-          <Overlay
-            key="skin-overlay"
-            from={overlay.from}
-            revealing={overlay.phase === "reveal"}
-            wordWaitLabel={wordWaitLabel}
-          />
-        )}
-      </AnimatePresence>
     </SkinSwitchContext.Provider>
-  );
-}
-
-function Overlay({
-  from,
-  revealing,
-  wordWaitLabel,
-}: {
-  from: Skin;
-  revealing: boolean;
-  wordWaitLabel: string;
-}) {
-  if (from === "riso") {
-    // Rideau d'encre : trois nappes qui tombent, puis filent vers le bas.
-    const bands = ["#ff4fa3", "#0078bf", "#161412"];
-    return (
-      <div className="fixed inset-0 z-200" aria-hidden>
-        {bands.map((color, i) => (
-          <motion.div
-            key={color}
-            className="absolute inset-0"
-            style={{ background: color }}
-            initial={{ y: "-100%" }}
-            animate={{ y: revealing ? "100%" : "0%" }}
-            transition={{
-              duration: 0.45,
-              delay: i * 0.09,
-              ease: [0.65, 0, 0.35, 1],
-            }}
-          />
-        ))}
-        <div className="grain-overlay z-10" />
-      </div>
-    );
-  }
-
-  if (from === "word") {
-    // Le sablier : gris Win95 + boîte de dialogue « Veuillez patienter ».
-    return (
-      <motion.div
-        className="fixed inset-0 z-200 grid place-items-center bg-[#868a8e]"
-        aria-hidden
-        initial={{ opacity: 0 }}
-        animate={{ opacity: revealing ? 0 : 1 }}
-        transition={{ duration: revealing ? 0.25 : 0.15 }}
-      >
-        <div className="w95-raised w-72 font-[Arial,Helvetica,sans-serif]">
-          <div className="flex h-6 items-center bg-[linear-gradient(90deg,#000080_0%,#1084d0_100%)] px-2 text-[12px] font-bold text-white">
-            Microsoft Word
-          </div>
-          <div className="flex items-center gap-3 p-4 text-[12px]">
-            <motion.span
-              className="text-2xl"
-              animate={{ rotate: [0, 180, 180, 360] }}
-              transition={{
-                duration: 1.6,
-                times: [0, 0.4, 0.6, 1],
-                repeat: Infinity,
-              }}
-            >
-              ⏳
-            </motion.span>
-            {wordWaitLabel}
-          </div>
-        </div>
-      </motion.div>
-    );
-  }
-
-  if (from === "markdown") {
-    // .md : voile papier sobre, rapide.
-    return (
-      <motion.div
-        className="fixed inset-0 z-200 bg-[#faf9f6]"
-        aria-hidden
-        initial={{ opacity: 0 }}
-        animate={{ opacity: revealing ? 0 : 1 }}
-        transition={{ duration: 0.25, ease: "easeInOut" }}
-      />
-    );
-  }
-
-  // Vercel : fondu sobre, évidemment.
-  return (
-    <motion.div
-      className="fixed inset-0 z-200 bg-c-bg"
-      aria-hidden
-      initial={{ opacity: 0 }}
-      animate={{ opacity: revealing ? 0 : 1 }}
-      transition={{ duration: 0.3, ease: "easeInOut" }}
-    />
   );
 }

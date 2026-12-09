@@ -3,6 +3,7 @@ import type { PersonaData } from "@/components/skins/types";
 import { getDictionary } from "@/lib/dictionary";
 import { getSkin } from "@/lib/skin";
 import { site } from "@/content/site";
+import { contactQrSvg } from "@/lib/qr";
 
 export default async function Home() {
   const [{ locale, dict }, skin] = await Promise.all([
@@ -22,7 +23,12 @@ export default async function Home() {
 
   return (
     <main id="content">
-      <S.Page dict={dict} locale={locale} personas={personas} />
+      <S.Page
+        dict={dict}
+        locale={locale}
+        personas={personas}
+        contactQr={contactQrSvg(locale)}
+      />
     </main>
   );
 }

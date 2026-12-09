@@ -69,7 +69,11 @@ export function InkCursor() {
   if (!enabled || reduceMotion) return null;
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-110">
+    <div
+      aria-hidden
+      data-preview-hide
+      className="pointer-events-none fixed inset-0 z-110"
+    >
       <motion.div
         className="absolute size-4 rounded-full bg-paper mix-blend-difference"
         style={{ x, y, translateX: "-50%", translateY: "-50%" }}

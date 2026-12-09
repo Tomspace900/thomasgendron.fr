@@ -35,6 +35,11 @@ const sizes: Record<Size, string> = {
   lg: "px-7 py-4 text-base",
 };
 
+/** Les classes d'un bouton, pour habiller un composant partagé (AddToContacts). */
+export function buttonClass(variant: Variant = "ink", size: Size = "md") {
+  return cn(base, variants[variant], sizes[size]);
+}
+
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant;
   size?: Size;

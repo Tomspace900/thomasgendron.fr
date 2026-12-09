@@ -1,39 +1,16 @@
-import type { Metadata } from "next";
-import { Archivo, Geist, Geist_Mono, Space_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
-import "./globals.css";
+import "../globals.css";
+import { fontClassName } from "@/lib/fonts";
 import { skins } from "@/components/skins";
+import { tintOf } from "@/components/skins/meta";
 import { SkinTransitionProvider } from "@/components/skins/SkinTransition";
+import { Stage } from "@/components/system/Stage";
+import { SystemLayer } from "@/components/system/SystemLayer";
 import { ConciergeProvider } from "@/lib/concierge/ConciergeContext";
 import { getDictionary } from "@/lib/dictionary";
 import { getSkin } from "@/lib/skin";
 import { site } from "@/content/site";
-
-const archivo = Archivo({
-  subsets: ["latin"],
-  variable: "--font-archivo",
-  axes: ["wdth"],
-});
-
-const spaceMono = Space_Mono({
-  weight: ["400", "700"],
-  subsets: ["latin"],
-  variable: "--font-space-mono",
-});
-
-// Fontes du skin clean - pas de preload : elles ne se chargent
-// que quand le skin est actif (font-family scopée par data-skin).
-const geist = Geist({
-  subsets: ["latin"],
-  variable: "--font-geist-sans",
-  preload: false,
-});
-
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono-v",
-  preload: false,
-});
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, dict } = await getDictionary();
@@ -58,6 +35,31 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+/**
+ * `viewportFit: cover` donne accès à `env(safe-area-inset-*)` (la pilule se
+ * pose au-dessus de la barre d'accueil iOS) ; `themeColor` peint la barre du
+ * navigateur à la teinte de l'époque dès la première image, le client la
+ * met ensuite à jour (multitâche, changement de skin).
+ */
+export async function generateViewport(): Promise<Viewport> {
+  const skin = await getSkin();
+  return {
+    width: "device-width",
+    initialScale: 1,
+    viewportFit: "cover",
+    themeColor: tintOf(skin),
+  };
+}
+
+/**
+ * Première visite : on arrive directement dans le multitâche. Le serveur ne
+ * voit pas localStorage, ce script inline pose `data-onboarding` sur `html`
+ * AVANT la première image : le fond teinté du multitâche est là d'emblée,
+ * sans flash de la page. Filet : sans couche système au bout de 4 s (JS
+ * cassé), on rend la page.
+ */
+const ONBOARDING_SCRIPT = `try{if(!localStorage.getItem("tg-onboarded")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){var d=document.documentElement;d.setAttribute("data-onboarding","");setTimeout(function(){if(!window.__tgSys)d.removeAttribute("data-onboarding")},4000)}}catch(e){}`;
+
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
@@ -66,8 +68,8 @@ const jsonLd = {
       "@id": `${site.url}/#person`,
       name: site.name,
       url: site.url,
-      jobTitle: "Ingénieur full-stack",
-      worksFor: { "@type": "Organization", name: "Canal+" },
+      jobTitle: site.jobTitle.fr,
+      worksFor: { "@type": "Organization", name: site.org },
       alumniOf: { "@type": "CollegeOrUniversity", name: "EFREI Paris" },
       sameAs: Object.values(site.links),
       knowsAbout: [
@@ -102,8 +104,13 @@ export default async function RootLayout({
     <html
       lang={locale}
       data-skin={skin}
-      className={`${archivo.variable} ${spaceMono.variable} ${geist.variable} ${geistMono.variable} antialiased`}
+      className={`${fontClassName} antialiased`}
+      // Le script d'onboarding pose `data-onboarding` avant l'hydratation
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: ONBOARDING_SCRIPT }} />
+      </head>
       <body>
         <script
           type="application/ld+json"
@@ -111,11 +118,15 @@ export default async function RootLayout({
             __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
           }}
         />
-        <SkinTransitionProvider skin={skin} wordWaitLabel={dict.word.switching}>
+        <SkinTransitionProvider skin={skin}>
           <ConciergeProvider locale={locale}>
-            <S.Header dict={dict} locale={locale} skin={skin} />
-            {children}
-            <S.Chrome dict={dict} />
+            <SystemLayer dict={dict} locale={locale} skin={skin}>
+              <Stage>
+                <S.Header dict={dict} locale={locale} skin={skin} />
+                {children}
+                <S.Chrome dict={dict} />
+              </Stage>
+            </SystemLayer>
           </ConciergeProvider>
         </SkinTransitionProvider>
         {process.env.NODE_ENV === "production" && <Analytics />}

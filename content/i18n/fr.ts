@@ -22,10 +22,17 @@ export const fr = {
     markdown: { year: "2026", subtitle: "Texte brut structuré" },
   },
   manifesto: {
-    punch: "Choisissez le style",
+    punch: "Un contenu, quatre styles",
     body: "Aujourd'hui, n'importe qui sort un beau front-end en un prompt. La forme ne prouve plus rien. Alors tant qu'à faire, j'en ai fait quatre, le contenu reste le même.",
-    pick: "Essayez :",
-    openStyle: "Ouvrir",
+  },
+  system: {
+    pillLabel: "Version {name}, {year}. Voir les 4 versions du site",
+    backToPage: "Revenir à la page",
+    switcherLabel: "Les 4 versions du site",
+    openCard: "Ouvrir la version {name}, {year}",
+    conciergeTitle: "Concierge",
+    now: "maintenant",
+    scrollTop: "Thomas Gendron, revenir en haut de la page",
   },
   word: {
     docTitle: "Microsoft Word - thomasgendron_CV_FINAL_v5(1).doc",
@@ -169,9 +176,7 @@ export const fr = {
     showLess: "En voir moins",
   },
   concierge: {
-    mute: "Chut",
-    unmute: "Rallumer le concierge",
-    muted: "Concierge en sourdine.",
+    mute: "Ne plus me déranger",
     why: "Comment je sais ça",
     whyTitle: "Signaux observés",
     offline: "réplique écrite d'avance (pas de clé API)",
@@ -192,6 +197,8 @@ export const fr = {
     cvButton: "Télécharger mon CV",
     socialsLabel: "Réseaux sociaux",
     marquee: "Ouvert aux propositions",
+    addContact: "Ajouter aux contacts",
+    qrHint: "Scannez avec votre téléphone : ma fiche s'ouvre directement dans vos contacts.",
   },
   footer: {
     credits: "Conçu et développé par Thomas Gendron",
