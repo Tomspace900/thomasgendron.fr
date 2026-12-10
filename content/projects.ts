@@ -204,6 +204,7 @@ export const projects: Project[] = [
         ["08-cover-light", "desktop", "Mode clair", "Light mode"],
       ]),
     },
+    repo: "https://github.com/Tomspace900/Budgette",
   },
   {
     slug: "sesame",
