@@ -12,7 +12,7 @@ export function DocHeading({
   return (
     <h2
       id={id}
-      className="mt-10 mb-3 scroll-mt-20 font-[Arial,Helvetica,sans-serif] text-[19px] font-bold"
+      className="word-doc-h2 mt-10 mb-3 scroll-mt-28 font-[Arial,Helvetica,sans-serif] text-[19px] font-bold"
     >
       <a href={`#${id}`} className="text-inherit no-underline hover:underline">
         {parseInt(number, 10)}.&nbsp;&nbsp;{title}
