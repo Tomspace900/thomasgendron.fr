@@ -49,7 +49,7 @@ export function Page({ dict, locale, personas, contactQr }: PageProps) {
   function handleRulerPointerMove(e: React.PointerEvent<HTMLButtonElement>) {
     const drag = rulerDragRef.current;
     if (!drag) return;
-    setIndentPx(drag.startIndent + (e.clientX - drag.startX));
+    setIndentPx(drag.startIndent + (e.clientX - drag.startX) / (state.zoom / 100));
   }
 
   function handleRulerPointerEnd() {
@@ -90,7 +90,7 @@ export function Page({ dict, locale, personas, contactQr }: PageProps) {
       <div
         style={state.zoom !== 100 ? { zoom: state.zoom / 100 } : undefined}
         className={cn(
-          "mx-auto",
+          "word-zoom-wrap mx-auto",
           state.zoom === 112
             ? state.wideSheet
               ? "max-w-[min(960px,calc((100vw-48px)/1.12))]"

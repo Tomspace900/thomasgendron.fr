@@ -134,7 +134,6 @@ export function Win95Desktop({
   if (state.view === "bsod") {
     return (
       <div
-        data-preview-hide
         role="button"
         tabIndex={0}
         onClick={() => setWordView("desktop")}
@@ -567,7 +566,6 @@ export function Win95Desktop({
 
   return (
     <div
-      data-preview-hide
       onClick={() => {
         setSelectedIcon(null);
         setStartOpen(false);
@@ -949,33 +947,37 @@ Thanks for stopping by!`}
       </div>
 
       {/* Barre des tâches Windows 95 agrandie (en flux flex : ne recouvre jamais les fenêtres) */}
-      <div className="relative z-40 flex min-h-10 shrink-0 items-center justify-between gap-2 border-t-2 border-white bg-[#c0c0c0] px-1.5 pt-1 pb-[max(4px,env(safe-area-inset-bottom))] sm:min-h-11">
-        <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto">
+      <div className="relative z-40 flex min-h-10 shrink-0 items-center justify-between gap-1.5 border-t-2 border-white bg-[#c0c0c0] px-1.5 pt-1 pb-[max(4px,env(safe-area-inset-bottom))] sm:min-h-11 sm:gap-2">
+        <W95Button
+          size="dock"
+          active={startOpen}
+          aria-expanded={startOpen}
+          onClick={(e) => {
+            e.stopPropagation();
+            setDeskMenu(null);
+            setStartOpen((o) => !o);
+          }}
+          className="shrink-0 px-2.5 text-[13px] font-bold sm:px-3"
+        >
+          <span
+            aria-hidden="true"
+            className="grid size-4 shrink-0 grid-cols-2 gap-[1.5px]"
+          >
+            <span className="bg-[#dc2626]" />
+            <span className="bg-[#16a34a]" />
+            <span className="bg-[#2563eb]" />
+            <span className="bg-[#eab308]" />
+          </span>
+          {fr ? "Démarrer" : "Start"}
+        </W95Button>
+
+        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden sm:gap-1.5">
           <W95Button
             size="dock"
-            active={startOpen}
-            aria-expanded={startOpen}
-            onClick={(e) => {
-              e.stopPropagation();
-              setDeskMenu(null);
-              setStartOpen((o) => !o);
-            }}
-            className="px-3 text-[13px] font-bold"
+            onClick={() => setWordView("word")}
+            className="min-w-0 max-w-[165px] flex-1 justify-start"
           >
-            <span
-              aria-hidden="true"
-              className="grid size-4 grid-cols-2 gap-[1.5px]"
-            >
-              <span className="bg-[#dc2626]" />
-              <span className="bg-[#16a34a]" />
-              <span className="bg-[#2563eb]" />
-              <span className="bg-[#eab308]" />
-            </span>
-            {fr ? "Démarrer" : "Start"}
-          </W95Button>
-
-          <W95Button size="dock" onClick={() => setWordView("word")}>
-            📄 Microsoft Word
+            <span className="truncate">📄 Microsoft Word</span>
           </W95Button>
 
           {state.openApps.map((app) => (
@@ -987,15 +989,16 @@ Thanks for stopping by!`}
                 e.stopPropagation();
                 focusDesktopApp(app);
               }}
+              className="min-w-0 max-w-[165px] flex-1 justify-start"
             >
-              {appLabels[app]}
+              <span className="truncate">{appLabels[app]}</span>
             </W95Button>
           ))}
         </div>
 
         <div
           title={clock.date97}
-          className="flex h-8 shrink-0 items-center border border-[#808080_#fff_#fff_#808080] px-2.5 text-[12.5px] leading-none"
+          className="flex h-8 shrink-0 items-center border border-[#808080_#fff_#fff_#808080] px-2 text-[12px] leading-none sm:px-2.5 sm:text-[12.5px]"
         >
           {clock.time}
         </div>

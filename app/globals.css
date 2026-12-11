@@ -1265,6 +1265,10 @@ html[data-clean-font="mono"][data-skin="clean"] body {
   [data-skin="word"] .word-workspace {
     padding: 0 !important;
   }
+  [data-skin="word"] .word-zoom-wrap {
+    zoom: 1 !important;
+    max-width: none !important;
+  }
   [data-skin="word"] .word-sheet {
     border: 0 !important;
     box-shadow: none !important;

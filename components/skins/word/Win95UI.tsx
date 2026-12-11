@@ -9,7 +9,7 @@ const SIZE_CLASSES: Record<W95ButtonSize, string> = {
   md: "w95-btn px-2.5 py-0.5 text-[12px]",
   sm: "w95-btn w95-btn-sm inline-flex h-[24px] min-w-[24px] items-center justify-center text-[11.5px] leading-none",
   icon: "w95-icon-btn size-5 shrink-0 leading-none",
-  dock: "w95-btn w95-btn-dock inline-flex h-8 shrink-0 items-center gap-1.5 text-[12.5px] leading-none",
+  dock: "w95-btn w95-btn-dock inline-flex h-8 items-center gap-1.5 text-[12.5px] leading-none",
   tool: "word-tool inline-flex h-[22px] min-w-[22px] items-center justify-center text-[12px] leading-none",
 };
 

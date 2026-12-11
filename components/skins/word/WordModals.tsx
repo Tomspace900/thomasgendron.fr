@@ -387,10 +387,11 @@ export function WordModals({
     clearPrintTimers();
     setPrinting(true);
     const t1 = window.setTimeout(() => {
+      printTimersRef.current = [];
       setPrinting(false);
       setWordModal(null);
-      const t2 = window.setTimeout(() => window.print(), 60);
-      printTimersRef.current.push(t2);
+      // Volontairement hors printTimersRef : fermer la modale démonte WordModals avant 60 ms
+      window.setTimeout(() => window.print(), 60);
     }, 650);
     printTimersRef.current.push(t1);
   }

@@ -62,7 +62,6 @@ export const DICT_1997: Record<Locale, readonly DictEntry[]> = {
       term: "Instagram",
       suggestions: ["Kodak Instantané", "Album photo"],
       note: "Service photo inexistant en 1997.",
-      onMainPage: true,
     },
     {
       term: "Supabase",
@@ -84,7 +83,6 @@ export const DICT_1997: Record<Locale, readonly DictEntry[]> = {
       term: "LinkedIn",
       suggestions: ["Pages Jaunes", "Annuaire PTT"],
       note: "Réseau professionnel inconnu.",
-      onMainPage: true,
     },
     {
       term: "Geodoku",
@@ -140,7 +138,6 @@ export const DICT_1997: Record<Locale, readonly DictEntry[]> = {
       term: "GitHub",
       suggestions: ["Disquette 3,5\"", "Gîte-au-pub"],
       note: "Site web introuvable sur Altavista.",
-      onMainPage: true,
     },
     {
       term: "React",
@@ -210,7 +207,6 @@ export const DICT_1997: Record<Locale, readonly DictEntry[]> = {
       term: "Instagram",
       suggestions: ["Polaroid", "Kodak Instant"],
       note: "Unknown photo service.",
-      onMainPage: true,
     },
     {
       term: "Supabase",
@@ -232,7 +228,6 @@ export const DICT_1997: Record<Locale, readonly DictEntry[]> = {
       term: "LinkedIn",
       suggestions: ["Rolodex", "Yellow Pages"],
       note: "Unknown network.",
-      onMainPage: true,
     },
     {
       term: "QR codes",
@@ -288,7 +283,6 @@ export const DICT_1997: Record<Locale, readonly DictEntry[]> = {
       term: "GitHub",
       suggestions: ["3.5\" Floppy Disk", "Hubcap"],
       note: "Not indexed on AltaVista.",
-      onMainPage: true,
     },
     {
       term: "React",

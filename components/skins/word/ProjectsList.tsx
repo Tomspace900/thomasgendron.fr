@@ -26,7 +26,7 @@ export function ProjectsList({
 }) {
   const { expanded, toggle, anchorRef } = useExpandable<HTMLParagraphElement>();
   const { selected, open, close, dialogRef, handleClose } = useProjectDialog();
-  const { wrapPanic } = useWordState();
+  const { wrapPanic, zoom } = useWordState();
 
   function openProject(project: Project) {
     if (wrapPanic) return;
@@ -142,6 +142,7 @@ export function ProjectsList({
         ref={dialogRef}
         onClose={handleClose}
         aria-labelledby="word-project-title"
+        style={zoom !== 100 ? { zoom: 100 / zoom } : undefined}
         {...({ closedby: "any" } as Record<string, string>)}
         className="m-0 h-dvh max-h-none w-dvw max-w-none overflow-hidden border-0 bg-transparent p-0 backdrop:bg-black/35 sm:m-auto sm:h-auto sm:max-h-[90dvh] sm:w-[min(820px,calc(100vw-32px))] sm:overflow-visible"
       >
