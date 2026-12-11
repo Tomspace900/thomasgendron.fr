@@ -10,6 +10,7 @@ import { Stage } from "@/components/system/Stage";
 import { SystemLayer } from "@/components/system/SystemLayer";
 import { ConciergeProvider } from "@/lib/concierge/ConciergeContext";
 import { getDictionary } from "@/lib/dictionary";
+import { getColorScheme } from "@/lib/colorSchemeServer";
 import { getSkin } from "@/lib/skin";
 import { site } from "@/content/site";
 
@@ -96,9 +97,10 @@ const jsonLd = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [{ locale, dict }, skin] = await Promise.all([
+  const [{ locale, dict }, skin, colorScheme] = await Promise.all([
     getDictionary(),
     getSkin(),
+    getColorScheme(),
   ]);
   const S = skins[skin];
 
@@ -106,6 +108,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       data-skin={skin}
+      data-color-scheme={colorScheme}
       className={`${fontClassName} antialiased`}
       // Le script d'onboarding pose `data-onboarding` avant l'hydratation
       suppressHydrationWarning
