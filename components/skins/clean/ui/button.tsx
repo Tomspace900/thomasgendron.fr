@@ -9,7 +9,7 @@ type Variant = "primary" | "outline" | "ghost";
 type Size = "sm" | "md";
 
 const layout =
-  "inline-flex items-center justify-center gap-2 rounded-md font-medium";
+  "c-radius-sm inline-flex items-center justify-center gap-2 font-medium";
 
 const base =
   layout + " transition-colors disabled:pointer-events-none disabled:opacity-50";

@@ -116,18 +116,91 @@ dialog::backdrop {
 
 /* Un skin déclare ici, et nulle part ailleurs, son `color-scheme` et sa
    palette : la page et ses aperçus (multitâche) les reprennent tels quels.
-   Pour qu'un autre skin suive le système, même recette. */
+   La convention globale `data-color-scheme="light" | "dark"` sur `<html>`
+   permet de forcer la résolution de `light-dark()` (partagée avec `.md`). */
 [data-skin="clean"] {
   color-scheme: light dark;
   --c-bg: light-dark(#ffffff, #000000);
+  --c-surface: light-dark(#fafafa, #0a0a0a);
   --c-fg: light-dark(#171717, #ededed);
   --c-muted: light-dark(#666666, #a1a1a1);
-  --c-border: light-dark(#ebebeb, #2e2e2e);
-  --c-card: light-dark(#fafafa, #0a0a0a);
+  --c-subtle: light-dark(#737373, #8a8a8a);
+  --c-ok: light-dark(#047857, #34d399);
+  --c-ok-inverted: light-dark(#34d399, #047857);
+  --c-border: light-dark(#eaeaea, #222222);
+  --c-border-strong: light-dark(#d4d4d4, #333333);
+  --c-cross: light-dark(#b8b8b8, #444444);
+  --c-card: light-dark(#ffffff, #0a0a0a);
+  --c-card-elevated: light-dark(#f4f4f5, #141414);
+  --c-header-bg: light-dark(rgba(255, 255, 255, 0.84), rgba(0, 0, 0, 0.8));
+  --c-hatch: light-dark(rgba(0, 0, 0, 0.045), rgba(255, 255, 255, 0.045));
+  --c-hero-from: light-dark(#0a0a0a, #ffffff);
+  --c-hero-to: light-dark(#525252, #8c8c8c);
+  --c-radius: 12px;
+  --c-beam-scale: 1;
+  --c-beam-glow-size: 460px;
+  --c-beam-light-a1: 0.17;
+  --c-beam-light-a2: 0.22;
+  --c-beam-dark-a1: 0.4;
+  --c-beam-dark-a2: 0.44;
+  --c-card-shadow: 0 1px 2px light-dark(rgba(0, 0, 0, 0.04), transparent);
+  --c-card-hover-shadow: 0 6px 18px -6px light-dark(rgba(0, 0, 0, 0.1), transparent);
   /* Le bleu signature Vercel (#0070f3), éclairci sur fond noir pour le contraste */
   --c-accent: light-dark(#0070f3, #3b82f6);
+  --c-accent-2: light-dark(#0284c7, #22d3ee);
+  --c-accent-rgb: 0, 112, 243;
+  --c-accent-2-rgb: 34, 211, 238;
+  --c-accent-soft: light-dark(
+    rgba(var(--c-accent-rgb), 0.11),
+    rgba(var(--c-accent-rgb), 0.19)
+  );
+  --c-hero-glow: light-dark(
+    rgba(var(--c-accent-rgb), 0.11),
+    rgba(var(--c-accent-rgb), 0.19)
+  );
+  --c-spotlight-size: 340px;
+  --c-spotlight: light-dark(
+    rgba(var(--c-accent-rgb), 0.52),
+    rgba(var(--c-accent-rgb), 0.7)
+  );
+  --c-spotlight-inner: light-dark(
+    rgba(var(--c-accent-rgb), 0.055),
+    rgba(var(--c-accent-rgb), 0.1)
+  );
   /* Survol du CTA noir : gris-800 en clair, blanc cassé en sombre */
   --c-fg-hover: light-dark(#383838, #cccccc);
+}
+
+html[data-color-scheme="light"][data-skin="clean"],
+html[data-color-scheme="light"] [data-skin="clean"] {
+  color-scheme: light;
+}
+
+html[data-color-scheme="dark"][data-skin="clean"],
+html[data-color-scheme="dark"] [data-skin="clean"] {
+  color-scheme: dark;
+}
+
+/* Variantes de teinte du faisceau & halo (Vercel Flags) */
+html[data-clean-accent="cyan"][data-skin="clean"] {
+  --c-accent: light-dark(#0284c7, #06b6d4);
+  --c-accent-2: light-dark(#0ea5e9, #67e8f9);
+  --c-accent-rgb: 6, 182, 212;
+  --c-accent-2-rgb: 103, 232, 249;
+}
+
+html[data-clean-accent="violet"][data-skin="clean"] {
+  --c-accent: light-dark(#7c3aed, #8b5cf6);
+  --c-accent-2: light-dark(#9333ea, #c084fc);
+  --c-accent-rgb: 139, 92, 246;
+  --c-accent-2-rgb: 192, 132, 252;
+}
+
+html[data-clean-accent="emerald"][data-skin="clean"] {
+  --c-accent: light-dark(#059669, #10b981);
+  --c-accent-2: light-dark(#0d9488, #34d399);
+  --c-accent-rgb: 16, 185, 129;
+  --c-accent-2-rgb: 52, 211, 153;
 }
 
 [data-skin="clean"] body {
@@ -151,34 +224,551 @@ dialog::backdrop {
 }
 
 /* Tailwind v4 ne pose plus cursor:pointer sur les <button> - on le rétablit
-   pour tout l'interactif du skin (toggles, ThemePicker, concierge, etc.). */
+   pour tout l'interactif du skin (toggles, filtres, toolbar, etc.). */
 [data-skin="clean"] button:not(:disabled),
 [data-skin="clean"] [role="button"]:not([aria-disabled="true"]),
 [data-skin="clean"] label:has(> input) {
   cursor: pointer;
 }
 
-/* Carte Vercel : la bordure est un box-shadow à 1px (technique Geist),
-   avec une élévation douce qui apparaît au survol. */
-[data-skin="clean"] .v-card {
-  transition:
-    box-shadow 0.2s ease,
-    border-color 0.2s ease,
-    transform 0.2s ease;
+/* Icônes Soleil / Lune pilotées en CSS pur : zéro flash à l'hydratation (page + aperçus) */
+[data-skin="clean"] .c-icon-sun {
+  display: none;
 }
-
-[data-skin="clean"] .v-card:hover {
-  box-shadow:
-    rgba(0, 0, 0, 0.08) 0px 0px 0px 1px,
-    rgba(0, 0, 0, 0.06) 0px 2px 4px,
-    rgba(0, 0, 0, 0.06) 0px 8px 16px -8px;
+[data-skin="clean"] .c-icon-moon {
+  display: block;
 }
-
-/* En sombre, l'ombre portée disparaît : on éclaircit seulement la bordure. */
 @media (prefers-color-scheme: dark) {
-  [data-skin="clean"] .v-card:hover {
-    box-shadow: none;
-    border-color: #3d3d3d;
+  html:not([data-color-scheme])[data-skin="clean"] .c-icon-sun,
+  html:not([data-color-scheme]) [data-skin="clean"] .c-icon-sun {
+    display: block;
+  }
+  html:not([data-color-scheme])[data-skin="clean"] .c-icon-moon,
+  html:not([data-color-scheme]) [data-skin="clean"] .c-icon-moon {
+    display: none;
+  }
+}
+html[data-color-scheme="dark"][data-skin="clean"] .c-icon-sun,
+html[data-color-scheme="dark"] [data-skin="clean"] .c-icon-sun {
+  display: block;
+}
+html[data-color-scheme="dark"][data-skin="clean"] .c-icon-moon,
+html[data-color-scheme="dark"] [data-skin="clean"] .c-icon-moon {
+  display: none;
+}
+html[data-color-scheme="light"][data-skin="clean"] .c-icon-sun,
+html[data-color-scheme="light"] [data-skin="clean"] .c-icon-sun {
+  display: none;
+}
+html[data-color-scheme="light"][data-skin="clean"] .c-icon-moon,
+html[data-color-scheme="light"] [data-skin="clean"] .c-icon-moon {
+  display: block;
+}
+
+/* View Transition circulaire scopée au seul basculement Clair/Sombre */
+html[data-vt="color-scheme"]::view-transition-old(root),
+html[data-vt="color-scheme"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-vt="color-scheme"]::view-transition-new(root) {
+  z-index: 9999;
+  animation: c-vt-circle 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes c-vt-circle {
+  from {
+    clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+}
+
+/* Geist Grid architectural : rails, croix + vivantes et entretoises hachurées */
+[data-skin="clean"] .c-cross {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+  z-index: 10;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-skin="clean"] .c-cross::before,
+[data-skin="clean"] .c-cross::after {
+  content: "";
+  position: absolute;
+  background: var(--c-cross);
+  transition: background-color 0.25s ease;
+}
+[data-skin="clean"] .c-cross::before {
+  top: 5px;
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+[data-skin="clean"] .c-cross::after {
+  left: 5px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+[data-skin="clean"] .c-section:hover > .c-cross,
+[data-skin="clean"] .c-hero:hover > .c-cross {
+  transform: rotate(90deg);
+}
+
+/* Filet lumineux discret 1px sur la bordure haute de la section survolée */
+[data-skin="clean"] .c-section-beam {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  pointer-events: none;
+  z-index: 9;
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(var(--c-accent-rgb), 0.45) 0%,
+    rgba(var(--c-accent-2-rgb), 0.55) 22%,
+    rgba(var(--c-accent-rgb), 0.25) 50%,
+    rgba(var(--c-accent-2-rgb), 0.55) 78%,
+    rgba(var(--c-accent-rgb), 0.45) 100%
+  );
+  transition: opacity 0.35s ease;
+}
+[data-skin="clean"] .c-section:hover > .c-section-beam {
+  opacity: 1;
+}
+
+[data-skin="clean"] .c-hatch {
+  height: 28px;
+  border-top: 1px solid var(--c-border);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--c-hatch) 0px,
+    var(--c-hatch) 1px,
+    transparent 1px,
+    transparent 8px
+  );
+  position: relative;
+}
+
+/* Hero : grille fine 1px, halo curseur et faisceau conique bleu-cyan / prisme clair */
+[data-skin="clean"] .c-hero-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--c-border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--c-border) 1px, transparent 1px);
+  background-size: 64px 64px;
+  background-position: center top;
+  mask-image: radial-gradient(ellipse 78% 74% at 50% 42%, #000 20%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 74% at 50% 42%, #000 20%, transparent 100%);
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+[data-skin="clean"] .c-hero-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    var(--c-beam-glow-size, 460px) circle at var(--hero-mx, 50%) var(--hero-my, 38%),
+    var(--c-hero-glow),
+    transparent 68%
+  );
+}
+
+[data-skin="clean"] .c-hero-beam {
+  position: absolute;
+  top: -18%;
+  left: 50%;
+  width: min(920px, 145%);
+  height: 540px;
+  transform: translateX(-50%) scale(var(--c-beam-scale, 1));
+  pointer-events: none;
+  filter: blur(44px);
+  background:
+    conic-gradient(
+      from 180deg at 50% 8%,
+      transparent 0deg,
+      transparent 124deg,
+      rgba(var(--c-accent-rgb), var(--c-beam-light-a1)) 156deg,
+      rgba(var(--c-accent-2-rgb), var(--c-beam-light-a2)) 176deg,
+      rgba(121, 40, 202, calc(var(--c-beam-light-a1) * 0.7)) 196deg,
+      transparent 232deg,
+      transparent 360deg
+    ),
+    radial-gradient(
+      ellipse 58% 45% at 50% 15%,
+      rgba(var(--c-accent-rgb), calc(var(--c-beam-light-a1) * 0.85)),
+      transparent 74%
+    );
+  animation: c-beam-breathe 9s ease-in-out infinite alternate;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-color-scheme])[data-skin="clean"] .c-hero-beam,
+  html:not([data-color-scheme]) [data-skin="clean"] .c-hero-beam {
+    filter: blur(42px);
+    background:
+      conic-gradient(
+        from 180deg at 50% 10%,
+        transparent 0deg,
+        transparent 130deg,
+        rgba(var(--c-accent-rgb), var(--c-beam-dark-a1)) 162deg,
+        rgba(var(--c-accent-2-rgb), var(--c-beam-dark-a2)) 180deg,
+        rgba(var(--c-accent-rgb), var(--c-beam-dark-a1)) 198deg,
+        transparent 230deg,
+        transparent 360deg
+      ),
+      radial-gradient(
+        ellipse 52% 45% at 50% 18%,
+        rgba(var(--c-accent-2-rgb), calc(var(--c-beam-dark-a2) * 0.65)),
+        transparent 72%
+      );
+  }
+}
+html[data-color-scheme="dark"][data-skin="clean"] .c-hero-beam,
+html[data-color-scheme="dark"] [data-skin="clean"] .c-hero-beam {
+  filter: blur(42px);
+  background:
+    conic-gradient(
+      from 180deg at 50% 10%,
+      transparent 0deg,
+      transparent 130deg,
+      rgba(var(--c-accent-rgb), var(--c-beam-dark-a1)) 162deg,
+      rgba(var(--c-accent-2-rgb), var(--c-beam-dark-a2)) 180deg,
+      rgba(var(--c-accent-rgb), var(--c-beam-dark-a1)) 198deg,
+      transparent 230deg,
+      transparent 360deg
+    ),
+    radial-gradient(
+      ellipse 52% 45% at 50% 18%,
+      rgba(var(--c-accent-2-rgb), calc(var(--c-beam-dark-a2) * 0.65)),
+      transparent 72%
+    );
+}
+
+@keyframes c-beam-breathe {
+  from {
+    transform: translateX(-50%) scaleX(calc(0.96 * var(--c-beam-scale, 1))) scaleY(var(--c-beam-scale, 1));
+    opacity: 0.88;
+  }
+  to {
+    transform: translateX(-50%) scaleX(calc(1.04 * var(--c-beam-scale, 1))) scaleY(var(--c-beam-scale, 1));
+    opacity: 1;
+  }
+}
+
+[data-skin="clean"] .c-hero-title {
+  background: linear-gradient(180deg, var(--c-hero-from) 30%, var(--c-hero-to) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+
+/* Cartes Spotlight 1px : halo radial --mx/--my sur la bordure extérieure */
+[data-skin="clean"] .c-spot-card {
+  position: relative;
+  border-radius: var(--c-radius, 12px);
+  padding: 1px;
+  background: var(--c-border);
+  box-shadow: var(--c-card-shadow);
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease,
+    border-radius 0.15s ease;
+}
+[data-skin="clean"] .c-spot-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    var(--c-spotlight-size, 340px) circle at var(--mx, -400px) var(--my, -400px),
+    var(--c-spotlight),
+    transparent 62%
+  );
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+[data-skin="clean"] .c-spot-group:hover .c-spot-card::before {
+  opacity: 1;
+}
+[data-skin="clean"] .c-spot-card:hover {
+  box-shadow: var(--c-card-hover-shadow);
+  transform: translateY(-1px);
+}
+[data-skin="clean"] .c-spot-inner {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  border-radius: max(0px, calc(var(--c-radius, 12px) - 1px));
+  background: var(--c-card);
+  overflow: hidden;
+  transition: border-radius 0.15s ease;
+}
+[data-skin="clean"] .c-radius {
+  border-radius: var(--c-radius, 12px);
+  transition: border-radius 0.15s ease;
+}
+[data-skin="clean"] .c-radius-sm {
+  border-radius: calc(var(--c-radius, 12px) * 0.6);
+  transition: border-radius 0.15s ease;
+}
+[data-skin="clean"] .c-radius-xs {
+  border-radius: calc(var(--c-radius, 12px) * 0.42);
+  transition: border-radius 0.15s ease;
+}
+[data-skin="clean"] .c-radius-pill,
+[data-skin="clean"] .c-radius-cta {
+  border-radius: calc(var(--c-radius, 12px) * 2);
+  transition: border-radius 0.15s ease;
+}
+[data-skin="clean"] .c-spot-inner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    calc(var(--c-spotlight-size, 340px) * 0.85) circle at var(--mx, -400px) var(--my, -400px),
+    var(--c-spotlight-inner),
+    transparent 68%
+  );
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+[data-skin="clean"] .c-spot-card:hover .c-spot-inner::after {
+  opacity: 1;
+}
+
+/* Curseur de streaming Debrief & pastille pulsée */
+[data-skin="clean"] .c-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  background: var(--c-accent);
+  vertical-align: -0.15em;
+  margin-left: 2px;
+  animation: c-blink 0.85s steps(2, start) infinite;
+}
+@keyframes c-blink {
+  to {
+    opacity: 0;
+  }
+}
+
+[data-skin="clean"] .c-pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: inherit;
+  animation: c-pulse-ring 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes c-pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  70%,
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+/* Mode X-Ray Blueprint (épuré sans grille 12 colonnes, scopé à #stage pour zéro fuite dans /preview) */
+html[data-xray="true"][data-skin="clean"]:not([data-xray-specs="off"]) #stage [data-spec] {
+  outline: 1px dashed rgba(0, 112, 243, 0.62) !important;
+  outline-offset: -1px;
+}
+html[data-xray="true"][data-skin="clean"]:not([data-xray-specs="off"]) #stage [data-spec]:not(.fixed):not(.sticky):not(.absolute) {
+  position: relative;
+}
+html[data-xray="true"][data-skin="clean"]:not([data-xray-specs="off"]) #stage [data-spec]::after {
+  content: attr(data-spec);
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 40;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 112, 243, 0.92);
+  color: #ffffff;
+  font-family: var(--font-geist-m);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 112, 243, 0.28);
+}
+
+html[data-xray="true"][data-skin="clean"]:not([data-xray-typo="off"]) #stage [data-typo] {
+  position: relative;
+  /* box-shadow (et non background-image) pour ne pas écraser background-clip:text sur le titre Hero */
+  box-shadow: inset 0 -1px 0 rgba(6, 182, 212, 0.55);
+}
+html[data-xray="true"][data-skin="clean"]:not([data-xray-typo="off"]) #stage [data-typo]::before {
+  content: attr(data-typo);
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin-bottom: 3px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(6, 182, 212, 0.14);
+  border: 1px solid rgba(6, 182, 212, 0.55);
+  color: var(--c-accent-2);
+  font-family: var(--font-geist-m);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+[data-skin="clean"] .c-hatch-measure {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  padding-inline: 16px;
+  font-family: var(--font-geist-m);
+  font-size: 10px;
+  color: #0070f3;
+}
+html[data-xray="true"][data-skin="clean"]:not([data-xray-specs="off"]) #stage .c-hatch {
+  background-color: rgba(0, 112, 243, 0.08);
+  border-color: rgba(0, 112, 243, 0.45);
+}
+html[data-xray="true"][data-skin="clean"]:not([data-xray-specs="off"]) #stage .c-hatch-measure {
+  display: flex;
+}
+
+html[data-xray="true"][data-skin="clean"]:not([data-xray-box="off"]) #stage [data-spec]:hover {
+  outline: 1.5px solid #0070f3 !important;
+  box-shadow: inset 0 0 0 24px rgba(16, 185, 129, 0.08);
+}
+
+/* Règle graduée & axes curseur X-Ray */
+[data-skin="clean"] .c-xray-ruler {
+  position: fixed;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1024px, 100vw);
+  height: 15px;
+  border-bottom: 1px solid rgba(0, 112, 243, 0.38);
+  background:
+    repeating-linear-gradient(to right, rgba(0, 112, 243, 0.42) 0 1px, transparent 1px 16px),
+    repeating-linear-gradient(to right, rgba(0, 112, 243, 0.85) 0 1px, transparent 1px 64px);
+  background-size: 100% 6px, 100% 11px;
+  background-position: bottom, bottom;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  z-index: 60;
+}
+
+/* Notes Preview (façon Vercel Comments, scopées à #stage pour zéro fuite dans le multitâche) */
+[data-skin="clean"] .c-pin {
+  display: none;
+}
+html[data-clean-notes="true"][data-skin="clean"] #stage .c-pin {
+  display: block;
+}
+
+/* Variantes d'intensité du faisceau Hero et des halos de survol (Normal / Vif / Abusé) */
+html[data-clean-beam="vivid"][data-skin="clean"] {
+  --c-beam-scale: 1.18;
+  --c-beam-glow-size: 560px;
+  --c-beam-light-a1: 0.28;
+  --c-beam-light-a2: 0.34;
+  --c-beam-dark-a1: 0.62;
+  --c-beam-dark-a2: 0.68;
+  --c-hero-glow: light-dark(
+    rgba(var(--c-accent-rgb), 0.18),
+    rgba(var(--c-accent-rgb), 0.3)
+  );
+  --c-spotlight-size: 420px;
+  --c-spotlight: light-dark(
+    rgba(var(--c-accent-rgb), 0.72),
+    rgba(var(--c-accent-rgb), 0.86)
+  );
+  --c-spotlight-inner: light-dark(
+    rgba(var(--c-accent-rgb), 0.085),
+    rgba(var(--c-accent-rgb), 0.14)
+  );
+}
+html[data-clean-beam="vivid"][data-skin="clean"] .c-hero-beam {
+  filter: blur(36px) saturate(1.45);
+}
+
+html[data-clean-beam="max"][data-skin="clean"] {
+  --c-beam-scale: 1.45;
+  --c-beam-glow-size: 720px;
+  --c-beam-light-a1: 0.44;
+  --c-beam-light-a2: 0.52;
+  --c-beam-dark-a1: 0.88;
+  --c-beam-dark-a2: 0.95;
+  --c-hero-glow: light-dark(
+    rgba(var(--c-accent-rgb), 0.28),
+    rgba(var(--c-accent-rgb), 0.46)
+  );
+  --c-spotlight-size: 520px;
+  --c-spotlight: light-dark(
+    rgba(var(--c-accent-rgb), 0.92),
+    rgba(var(--c-accent-2-rgb), 0.96)
+  );
+  --c-spotlight-inner: light-dark(
+    rgba(var(--c-accent-rgb), 0.12),
+    rgba(var(--c-accent-rgb), 0.19)
+  );
+}
+html[data-clean-beam="max"][data-skin="clean"] .c-hero-beam {
+  filter: blur(32px) saturate(2) brightness(1.18);
+}
+
+/* Mode Contraste élevé (affirmé et lisible sans bordures criardes) */
+html[data-clean-contrast="high"][data-skin="clean"] {
+  --c-fg: light-dark(#000000, #ffffff);
+  --c-muted: light-dark(#3b3b3b, #c8c8c8);
+  --c-subtle: light-dark(#525252, #a8a8a8);
+  --c-border: light-dark(#c8c8c8, #3b3b3b);
+  --c-border-strong: light-dark(#9a9a9a, #555555);
+  --c-cross: light-dark(#525252, #8a8a8a);
+  --c-hatch: light-dark(rgba(0, 0, 0, 0.085), rgba(255, 255, 255, 0.085));
+}
+
+/* Typo intégrale Geist Mono (calibrée optiquement à ~90% sans décaler la grille) */
+html[data-clean-font="mono"][data-skin="clean"] {
+  --c-font-scale: 0.9;
+  --text-xs: 0.6875rem;
+  --text-sm: 0.8rem;
+  --text-base: 0.9rem;
+  --text-lg: 1rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.325rem;
+  --text-3xl: 1.65rem;
+  --text-5xl: 2.6rem;
+  --text-7xl: 3.9rem;
+}
+html[data-clean-font="mono"][data-skin="clean"] body {
+  font-family: var(--font-geist-m);
+  font-size: 0.9rem;
+  letter-spacing: -0.025em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 
