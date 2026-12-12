@@ -56,10 +56,12 @@ function neighbors(idx: number): number[] {
 
 function placeMines(safeIdx: number): Cell[] {
   const board = createEmptyBoard();
+  // Protège la case cliquée ET ses 8 voisines pour garantir une ouverture en cascade au 1er clic
+  const safeZone = new Set<number>([safeIdx, ...neighbors(safeIdx)]);
   let placed = 0;
   while (placed < MINES) {
     const idx = Math.floor(Math.random() * board.length);
-    if (idx === safeIdx || board[idx].mine) continue;
+    if (safeZone.has(idx) || board[idx].mine) continue;
     board[idx].mine = true;
     placed++;
   }
@@ -70,16 +72,19 @@ function placeMines(safeIdx: number): Cell[] {
   return board;
 }
 
-function revealCascade(board: Cell[], startIdx: number): Cell[] {
+function revealCascade(board: Cell[], startIndices: number[]): Cell[] {
   const next = board.map((c) => ({ ...c }));
-  const queue = [startIdx];
-  while (queue.length > 0) {
-    const cur = queue.shift()!;
+  const queue = [...startIndices];
+  let head = 0;
+  while (head < queue.length) {
+    const cur = queue[head++];
     if (next[cur].revealed || next[cur].flagged) continue;
     next[cur].revealed = true;
     if (next[cur].adjacent === 0 && !next[cur].mine) {
       for (const n of neighbors(cur)) {
-        if (!next[n].revealed && !next[n].mine) queue.push(n);
+        if (!next[n].revealed && !next[n].flagged && !next[n].mine) {
+          queue.push(n);
+        }
       }
     }
   }
@@ -96,6 +101,7 @@ function padLed(value: number): string {
 export function Minesweeper({ locale }: { locale: Locale }) {
   const [board, setBoard] = useState<Cell[]>(createEmptyBoard);
   const [status, setStatus] = useState<GameStatus>("idle");
+  const [explodedIdx, setExplodedIdx] = useState<number | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [flagMode, setFlagMode] = useState(false);
   const fr = locale === "fr";
@@ -111,6 +117,7 @@ export function Minesweeper({ locale }: { locale: Locale }) {
   function reset() {
     setBoard(createEmptyBoard());
     setStatus("idle");
+    setExplodedIdx(null);
     setSeconds(0);
   }
 
@@ -131,7 +138,30 @@ export function Minesweeper({ locale }: { locale: Locale }) {
       return;
     }
 
-    if (board[idx].flagged || board[idx].revealed) return;
+    // Chording : cliquer un chiffre déjà révélé avec le bon nombre de drapeaux autour ouvre les voisines
+    if (board[idx].revealed) {
+      const cell = board[idx];
+      if (cell.adjacent <= 0) return;
+      const adj = neighbors(idx);
+      const adjFlags = adj.filter((n) => board[n].flagged).length;
+      if (adjFlags !== cell.adjacent) return;
+      const toOpen = adj.filter((n) => !board[n].revealed && !board[n].flagged);
+      if (toOpen.length === 0) return;
+      const hitMine = toOpen.find((n) => board[n].mine);
+      if (hitMine !== undefined) {
+        setBoard(board.map((c) => (c.mine ? { ...c, revealed: true } : c)));
+        setExplodedIdx(hitMine);
+        setStatus("lost");
+        return;
+      }
+      const next = revealCascade(board, toOpen);
+      const unrevealedSafe = next.filter((c) => !c.mine && !c.revealed).length;
+      setBoard(next);
+      setStatus(unrevealedSafe === 0 ? "won" : "playing");
+      return;
+    }
+
+    if (board[idx].flagged) return;
 
     const base =
       status === "idle"
@@ -144,11 +174,12 @@ export function Minesweeper({ locale }: { locale: Locale }) {
     if (base[idx].mine) {
       const revealed = base.map((c) => (c.mine ? { ...c, revealed: true } : c));
       setBoard(revealed);
+      setExplodedIdx(idx);
       setStatus("lost");
       return;
     }
 
-    const next = revealCascade(base, idx);
+    const next = revealCascade(base, [idx]);
     const unrevealedSafe = next.filter((c) => !c.mine && !c.revealed).length;
     setBoard(next);
     setStatus(unrevealedSafe === 0 ? "won" : "playing");
@@ -192,9 +223,10 @@ export function Minesweeper({ locale }: { locale: Locale }) {
             className={cn(
               "grid min-h-0 min-w-0 place-items-center overflow-hidden p-0 text-[14px] leading-none font-black sm:text-[13px]",
               cell.revealed
-                ? "border border-[#808080] bg-[#c0c0c0]"
+                ? status === "lost" && explodedIdx === idx
+                  ? "border border-[#808080] bg-[#ff2020]"
+                  : "border border-[#808080] bg-[#c0c0c0]"
                 : "border-2 border-[#ffffff_#404040_#404040_#ffffff] bg-[#c0c0c0] active:border-[#808080]",
-              cell.revealed && cell.mine && status === "lost" && "bg-[#ff4040]",
             )}
             style={{
               color:
