@@ -55,7 +55,7 @@ export function VercelToolbar({ locale }: { locale: Locale }) {
 
   const toolbarRef = useRef<HTMLDivElement>(null);
 
-  // Ouverte par défaut, verticale tout en bas (< 1120px) puis horizontale (>= 1120px)
+  // Fermée par défaut sur mobile (< 640px), ouverte sur desktop
   const [collapsed, setCollapsed] = useState(false);
   const [panel, setPanel] = useState<ActivePanel>(null);
 
@@ -112,7 +112,7 @@ export function VercelToolbar({ locale }: { locale: Locale }) {
     };
   }, [panel]);
 
-  // Log initial unique + mesure Speed Insights réelle
+  // Log initial unique + mesure Speed Insights réelle + repli par défaut sur mobile
   useEffect(() => {
     const updateVp = () => {
       setViewport(
@@ -121,6 +121,9 @@ export function VercelToolbar({ locale }: { locale: Locale }) {
     };
 
     const raf = window.requestAnimationFrame(() => {
+      if (window.innerWidth < 640) {
+        setCollapsed(true);
+      }
       const nav = performance.getEntriesByType(
         "navigation",
       )[0] as PerformanceNavigationTiming | undefined;
@@ -435,10 +438,20 @@ export function VercelToolbar({ locale }: { locale: Locale }) {
               onClick={() => setCollapsed(false)}
               aria-label={copy.expand}
               title={copy.expand}
-              className="grid size-8 place-items-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white min-[1120px]:size-7"
+              className="flex flex-col items-center justify-center gap-1 rounded-full px-2 py-2 text-white/80 transition-colors hover:bg-white/10 hover:text-white min-[1120px]:flex-row min-[1120px]:gap-1.5 min-[1120px]:px-2.5 min-[1120px]:py-1.5"
             >
-              <ChevronUpIcon size={14} className="min-[1120px]:hidden" />
-              <ChevronLeftIcon size={14} className="hidden min-[1120px]:block" />
+              <span aria-hidden className="relative flex size-2">
+                <span
+                  className="c-pulse-dot absolute inline-flex size-full rounded-full"
+                  style={{ background: ACCENT_SWATCH[accent] }}
+                />
+                <span
+                  className="relative inline-flex size-2 rounded-full"
+                  style={{ background: ACCENT_SWATCH[accent] }}
+                />
+              </span>
+              <ChevronUpIcon size={13} className="min-[1120px]:hidden" />
+              <ChevronLeftIcon size={13} className="hidden min-[1120px]:block" />
             </button>
           ) : (
             <>
@@ -563,7 +576,7 @@ export function VercelToolbar({ locale }: { locale: Locale }) {
 
         {/* Pop-up 1 : Config X-Ray (desktop >= 640px uniquement, sur mobile X-Ray est un pur ON/OFF) */}
         {!collapsed && panel === "xray" && (
-          <div className="hidden w-[300px] rounded-xl border border-[#2c2c2c] bg-[#0f0f0f]/95 p-3.5 text-xs text-[#ededed] shadow-2xl backdrop-blur-xl sm:block min-[1120px]:order-first">
+          <div className="mb-16 hidden w-[300px] rounded-xl border border-[#2c2c2c] bg-[#0f0f0f]/95 p-3.5 text-xs text-[#ededed] shadow-2xl backdrop-blur-xl sm:block min-[1120px]:order-first min-[1120px]:mb-0">
             <div className="mb-2.5 flex items-center justify-between border-b border-white/10 pb-2">
               <span className="flex items-center gap-1.5 font-semibold">
                 <span className="size-2 rounded-full bg-[#0070f3]" />
@@ -620,9 +633,9 @@ export function VercelToolbar({ locale }: { locale: Locale }) {
           </div>
         )}
 
-        {/* Pop-up 2 : Teinte & Style (4 couleurs, faisceau Normal/Vif/Abusé, grille, typo) */}
+        {/* Pop-up 2 : Teinte & Style (sur < 1120px, mb-16 dégage entièrement la pilule multitâche) */}
         {!collapsed && panel === "tint" && (
-          <div className="w-[min(284px,calc(100vw-72px))] rounded-xl border border-[#2c2c2c] bg-[#0f0f0f]/95 p-3.5 text-xs text-[#ededed] shadow-2xl backdrop-blur-xl min-[1120px]:order-first min-[1120px]:w-[296px]">
+          <div className="mb-16 w-[min(276px,calc(100vw-72px))] rounded-xl border border-[#2c2c2c] bg-[#0f0f0f]/95 p-3.5 text-xs text-[#ededed] shadow-2xl backdrop-blur-xl min-[1120px]:order-first min-[1120px]:mb-0 min-[1120px]:w-[296px]">
             <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2">
               <span className="font-semibold">{copy.tintTitle}</span>
               <span
@@ -785,7 +798,7 @@ export function VercelToolbar({ locale }: { locale: Locale }) {
 
         {/* Pop-up 3 : Speed Insights & Deploy live */}
         {!collapsed && panel === "vitals" && (
-          <div className="w-[min(276px,calc(100vw-72px))] rounded-xl border border-[#2c2c2c] bg-[#0f0f0f]/95 p-3.5 text-xs text-[#ededed] shadow-2xl backdrop-blur-xl min-[1120px]:order-first min-[1120px]:w-[300px]">
+          <div className="mb-16 w-[min(276px,calc(100vw-72px))] rounded-xl border border-[#2c2c2c] bg-[#0f0f0f]/95 p-3.5 text-xs text-[#ededed] shadow-2xl backdrop-blur-xl min-[1120px]:order-first min-[1120px]:mb-0 min-[1120px]:w-[300px]">
             <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
               <div>
                 <p className="font-semibold">{copy.vitalsTitle}</p>

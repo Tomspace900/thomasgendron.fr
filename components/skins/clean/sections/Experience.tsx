@@ -31,22 +31,39 @@ export function Experience({
   locale: Locale;
 }) {
   const railRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
+  const dotRefs = useRef<Array<HTMLSpanElement | null>>([]);
 
   useEffect(() => {
     let raf = 0;
     const syncFill = () => {
       raf = 0;
       const el = railRef.current;
+      const track = trackRef.current;
       const fill = fillRef.current;
-      if (!el || !fill) return;
+      if (!el || !track || !fill) return;
       const r = el.getBoundingClientRect();
       const vh = window.innerHeight;
       const ratio = Math.min(
         1,
-        Math.max(0.1, (vh * 0.65 - r.top) / Math.max(1, r.height * 0.85)),
+        Math.max(0, (vh * 0.65 - r.top) / Math.max(1, r.height * 0.85)),
       );
       fill.style.transform = `scaleY(${ratio})`;
+
+      // Allume chaque point gris dans la teinte d'accent dès que le rail l'atteint
+      const trackRect = track.getBoundingClientRect();
+      const fillBottom = trackRect.top + trackRect.height * ratio;
+      for (const dot of dotRefs.current) {
+        if (!dot) continue;
+        const dotRect = dot.getBoundingClientRect();
+        const dotCenter = dotRect.top + dotRect.height / 2;
+        if (ratio > 0.01 && dotCenter <= fillBottom + 2) {
+          dot.dataset.lit = "true";
+        } else {
+          delete dot.dataset.lit;
+        }
+      }
     };
 
     const onScroll = () => {
@@ -78,8 +95,9 @@ export function Experience({
       }
     >
       <div ref={railRef} className="relative max-w-2xl pl-6 sm:pl-7">
-        {/* Rail vertical de fond + liseré bleu-cyan qui se remplit au scroll (GPU scaleY) */}
+        {/* Rail vertical de fond + liseré d'accent qui se remplit au scroll (GPU scaleY) */}
         <div
+          ref={trackRef}
           aria-hidden
           className="absolute top-1.5 bottom-2 left-1 w-px bg-c-border"
         />
@@ -88,7 +106,7 @@ export function Experience({
           aria-hidden
           className="absolute top-1.5 bottom-2 left-1 w-px origin-top will-change-transform"
           style={{
-            transform: "scaleY(0.14)",
+            transform: "scaleY(0)",
             background:
               "linear-gradient(180deg, var(--c-accent), var(--c-accent-2), var(--c-accent))",
           }}
@@ -104,23 +122,13 @@ export function Experience({
                 data-spec={`Timeline · ${entry.slug}`}
                 className="relative"
               >
-                {isCurrent ? (
-                  <span
-                    aria-hidden
-                    className="absolute top-1.5 -left-[24px] flex size-2.5 sm:-left-[28px]"
-                  >
-                    <span className="c-pulse-dot absolute inline-flex size-full rounded-full bg-emerald-500" />
-                    <span className="relative inline-flex size-2.5 rounded-full bg-emerald-500 ring-4 ring-c-bg" />
-                  </span>
-                ) : (
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "absolute top-1.5 -left-[24px] size-2.5 rounded-full ring-4 ring-c-bg sm:-left-[28px]",
-                      idx === 1 ? "bg-c-accent" : "bg-[var(--c-border-strong)]",
-                    )}
-                  />
-                )}
+                <span
+                  ref={(node) => {
+                    dotRefs.current[idx] = node;
+                  }}
+                  aria-hidden
+                  className="c-timeline-dot absolute top-1.5 -left-[24px] size-2.5 rounded-full bg-[var(--c-border-strong)] ring-4 ring-c-bg sm:-left-[28px]"
+                />
 
                 <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
                   <div>

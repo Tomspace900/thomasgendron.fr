@@ -545,6 +545,19 @@ html[data-color-scheme="dark"] [data-skin="clean"] .c-hero-beam {
   opacity: 1;
 }
 
+/* Points du parcours : gris par défaut, s'illuminent dans la teinte au passage du rail */
+[data-skin="clean"] .c-timeline-dot {
+  transition:
+    background-color 0.28s ease,
+    box-shadow 0.28s ease;
+}
+[data-skin="clean"] .c-timeline-dot[data-lit="true"] {
+  background-color: var(--c-accent);
+  box-shadow:
+    0 0 0 4px var(--c-bg),
+    0 0 8px rgba(var(--c-accent-rgb), 0.45);
+}
+
 /* Curseur de streaming Debrief & pastille pulsée */
 [data-skin="clean"] .c-caret {
   display: inline-block;
