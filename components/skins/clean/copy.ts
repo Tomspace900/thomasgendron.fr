@@ -5,17 +5,24 @@ export type NoteKey =
   | "about"
   | "geodoku"
   | "phaseDiversity"
-  | "experience"
+  | "experienceCanal"
+  | "experienceMdm"
   | "photos"
-  | "debrief"
-  | "contact"
-  | "footer";
+  | "debrief";
+
+export type PreviewNoteReply = {
+  author: string;
+  time: string;
+  body: string;
+};
 
 export type PreviewNote = {
   id: number;
   author: string;
-  file: string;
+  role?: string;
+  time: string;
   body: string;
+  replies?: PreviewNoteReply[];
 };
 
 export type CleanAccent = "blue" | "cyan" | "violet" | "emerald";
@@ -223,57 +230,65 @@ export const cleanCopy: Record<Locale, CleanCopy> = {
     notes: {
       hero: {
         id: 1,
-        author: "Thomas · PR #10",
-        file: "Hero.tsx",
-        body: "Faisceau conique bleu-cyan en sombre, prisme léger en clair via light-dark(). Zéro image, 100 % CSS, pensé pour rester lisible même en miniature dans le multitâche.",
+        author: "@claire",
+        role: "Design",
+        time: "il y a 2j",
+        body: "Très sobre, on dirait une landing de Série A. On attend le SaaS… tu vends quoi au juste ?",
       },
       about: {
         id: 2,
-        author: "Thomas · Design",
-        file: "About.tsx",
-        body: "Les 4 cartes Bento résument l'essentiel (poste, localisation, dispo, stack) avec le même spotlight curseur 1px que les projets. Le reste de la bio est garanti sans jargon LinkedIn.",
+        author: "@maman",
+        time: "il y a 1j",
+        body: "Je confirme, je joue à Geodoku tous les jours. Par contre j'attends toujours l'outil pour payer moins d'impôts que tu m'avais promis.",
+        replies: [
+          {
+            author: "@maman",
+            time: "il y a 1j",
+            body: "Bisous, maman",
+          },
+        ],
       },
       geodoku: {
         id: 3,
-        author: "Thomas · Produit",
-        file: "projects.ts",
-        body: "Geodoku tourne autour de 100 joueurs quotidiens, zéro pub, avec une grille générée chaque matin par un cron Convex. Le premier side-project sorti du tiroir.",
+        author: "@matteo",
+        role: "Produit",
+        time: "il y a 5h",
+        body: "Une centaine de joueurs par jour, gratuit, zéro pub, c'est presque suspect en 2026.",
       },
       phaseDiversity: {
         id: 4,
-        author: "Thomas · Optique",
-        file: "phase-diversity",
-        body: "Conçu pour mon père astronome : une interface web réactive autour d'un algorithme Python de reconstruction de front d'onde.",
+        author: "@papa",
+        role: "Astronome",
+        time: "il y a 3j",
+        body: "Merci pour l'interface, c'est quand même autre chose que mes vieux scripts dans le terminal. Ça change la vie au labo.",
       },
-      experience: {
+      experienceCanal: {
         id: 5,
-        author: "Thomas · Motion",
-        file: "Experience.tsx",
-        body: "Le rail vertical suit l'avancement du scroll dans la section Parcours. De la physique à l'IUT d'Orsay jusqu'au broadcast live chez Canal+.",
+        author: "@m.meyne",
+        role: "IUT d'Orsay",
+        time: "il y a 4j",
+        body: "On est bien loin des TP de dépôt de couches minces… j'avoue que je n'aurais pas misé là-dessus à l'époque, mais bien joué !",
+      },
+      experienceMdm: {
+        id: 6,
+        author: "@julien",
+        role: "MdM",
+        time: "il y a 6j",
+        body: "Sympa la ligne sur ton stage chez nous. Par contre t'es parti en 2023 et tu me dois toujours un café.",
       },
       photos: {
-        id: 6,
-        author: "Thomas · Galerie",
-        file: "Photos.tsx",
-        body: "Grille CSS dense qui cale automatiquement les paysages sur 2 colonnes et les portraits sur 1 colonne, avec lightbox <dialog> native au clic.",
+        id: 7,
+        author: "@victor",
+        role: "Dev",
+        time: "il y a 12h",
+        body: "Attends, c'est vraiment toi qui as pris ces photos ? Je pensais que tu ne lâchais jamais ton ordi.",
       },
       debrief: {
-        id: 7,
-        author: "Concierge · Edge",
-        file: "Debrief.tsx",
-        body: "Rien n'est stocké en base : le debrief est généré à la découverte de la section depuis les signaux de ton onglet, puis révélé mot à mot. L'onglet JSON montre le payload brut.",
-      },
-      contact: {
         id: 8,
-        author: "Thomas · UX",
-        file: "Contact.tsx",
-        body: "Le bouton Ajouter aux contacts génère un QR code SVG côté serveur vers une vraie vCard (/contact.vcf), encadré en blanc même en mode sombre pour rester scannable.",
-      },
-      footer: {
-        id: 9,
-        author: "Thomas · Architecture",
-        file: "globals.css",
-        body: "Un même contenu, 4 skins servis au niveau serveur via cookie. Ici, toute la palette repose sur light-dark() et data-color-scheme sans flash au chargement.",
+        author: "@concierge",
+        role: "Bot",
+        time: "à l'instant",
+        body: "Certifié 0 donnée stockée avant qu'on me signale à la CNIL : tout reste dans ton onglet, puis j'oublie tout.",
       },
     },
   },
@@ -384,60 +399,68 @@ export const cleanCopy: Record<Locale, CleanCopy> = {
     notes: {
       hero: {
         id: 1,
-        author: "Thomas · PR #10",
-        file: "Hero.tsx",
-        body: "Conic blue-cyan beam in dark mode, airy prism in light mode via light-dark(). Zero images, pure CSS, designed to stay legible even scaled down in the multitasking switcher.",
+        author: "@claire",
+        role: "Design",
+        time: "2d ago",
+        body: "Super clean, looks like a Series A landing page. Waiting for the SaaS… what are you actually selling?",
       },
       about: {
         id: 2,
-        author: "Thomas · Design",
-        file: "About.tsx",
-        body: "The 4 Bento cards sum up the essentials (role, location, availability, stack) with the same 1px cursor spotlight as Projects. Bio guaranteed free of corporate buzzwords.",
+        author: "@mom",
+        time: "1d ago",
+        body: "Can confirm, I play Geodoku every day. Still waiting on that tax-saving app you promised me though.",
+        replies: [
+          {
+            author: "@mom",
+            time: "1d ago",
+            body: "Love, Mom",
+          },
+        ],
       },
       geodoku: {
         id: 3,
-        author: "Thomas · Product",
-        file: "projects.ts",
-        body: "Geodoku runs with ~100 daily players, zero ads, and a daily grid generated every morning by a Convex cron. The first side project to escape the drawer.",
+        author: "@matteo",
+        role: "Product",
+        time: "5h ago",
+        body: "Around a hundred daily players, free, zero ads: that's almost suspicious in 2026.",
       },
       phaseDiversity: {
         id: 4,
-        author: "Thomas · Optics",
-        file: "phase-diversity",
-        body: "Built for my father, an astronomer: a responsive web workstation wrapping a Python wavefront reconstruction algorithm.",
+        author: "@dad",
+        role: "Astronomer",
+        time: "3d ago",
+        body: "Thanks for building this interface, it's a world away from my old terminal scripts. Huge upgrade at the lab.",
       },
-      experience: {
+      experienceCanal: {
         id: 5,
-        author: "Thomas · Motion",
-        file: "Experience.tsx",
-        body: "The vertical rail fills in sync with scroll progress through the Experience section. From physics metrology at IUT Orsay to live broadcast apps at Canal+.",
+        author: "@m.meyne",
+        role: "IUT Orsay",
+        time: "4d ago",
+        body: "A long way from thin-film deposition lab sessions… honestly wouldn't have bet on this back then, well played!",
+      },
+      experienceMdm: {
+        id: 6,
+        author: "@julien",
+        role: "MdM",
+        time: "6d ago",
+        body: "Nice shoutout to your internship with us. You did leave in 2023 still owing me a coffee though.",
       },
       photos: {
-        id: 6,
-        author: "Thomas · Gallery",
-        file: "Photos.tsx",
-        body: "CSS dense grid automatically spanning landscape shots across 2 columns and portraits across 1, with a native <dialog> lightbox on click.",
+        id: 7,
+        author: "@victor",
+        role: "Dev",
+        time: "12h ago",
+        body: "Wait, you actually took these photos? I thought you never left your laptop.",
       },
       debrief: {
-        id: 7,
-        author: "Concierge · Edge",
-        file: "Debrief.tsx",
-        body: "Nothing is saved to a database: the closing note is generated when you reach this section from your tab signals, then streamed token by token. Toggle JSON to inspect the raw payload.",
-      },
-      contact: {
         id: 8,
-        author: "Thomas · UX",
-        file: "Contact.tsx",
-        body: "Add to Contacts renders a server-generated SVG QR code pointing to a real vCard (/contact.vcf), framed in white even in dark mode so cameras always scan it cleanly.",
-      },
-      footer: {
-        id: 9,
-        author: "Thomas · Architecture",
-        file: "globals.css",
-        body: "One content source, 4 server-rendered skins via cookie. Here, the whole palette runs on light-dark() and data-color-scheme with zero flash on load.",
+        author: "@concierge",
+        role: "Bot",
+        time: "just now",
+        body: "Certified zero data stored before someone reports me to the GDPR watchdogs: it all stays in your tab, then I forget everything.",
       },
     },
   },
 };
 
-export const PREVIEW_NOTES_COUNT = 9;
+export const PREVIEW_NOTES_COUNT = 8;

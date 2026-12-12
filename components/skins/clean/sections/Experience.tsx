@@ -85,14 +85,6 @@ export function Experience({
       number={dict.experience.number}
       title={dict.experience.title}
       spec={`SectionShell#experience · ${experience.length} items`}
-      pin={
-        <PreviewPin
-          noteKey="experience"
-          locale={locale}
-          align="right"
-          className="top-14 right-4 sm:top-16 sm:right-6"
-        />
-      }
     >
       <div ref={railRef} className="relative max-w-2xl pl-6 sm:pl-7">
         {/* Rail vertical de fond + liseré d'accent qui se remplit au scroll (GPU scaleY) */}
@@ -116,12 +108,26 @@ export function Experience({
           {experience.map((entry, idx) => {
             const isCurrent = idx === 0;
             const badge = badgeLabelFor(entry, locale);
+            const entryPin =
+              entry.slug === "canal"
+                ? "experienceCanal"
+                : entry.slug === "maisons-du-monde"
+                  ? "experienceMdm"
+                  : null;
             return (
               <li
                 key={entry.slug}
                 data-spec={`Timeline · ${entry.slug}`}
                 className="relative"
               >
+                {entryPin && (
+                  <PreviewPin
+                    noteKey={entryPin}
+                    locale={locale}
+                    align="right"
+                    className="top-7 right-0 md:top-0 md:-right-11"
+                  />
+                )}
                 <span
                   ref={(node) => {
                     dotRefs.current[idx] = node;

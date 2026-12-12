@@ -51,16 +51,19 @@ export function PreviewPin({
         setFocused(false);
       }
     };
-    document.addEventListener("pointerdown", onOutside, { passive: true });
+    document.addEventListener("pointerdown", onOutside, {
+      passive: true,
+      capture: true,
+    });
     document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("pointerdown", onOutside);
+      document.removeEventListener("pointerdown", onOutside, true);
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
 
   const logOpen = () => {
-    pushCleanLog("NOTES", `peek #${note.id} (${note.file})`, "accent");
+    pushCleanLog("NOTES", `peek #${note.id} (${note.author})`, "accent");
   };
 
   return (
@@ -92,7 +95,7 @@ export function PreviewPin({
         onClick={(e) => e.stopPropagation()}
         aria-expanded={open}
         aria-describedby={open ? tipId : undefined}
-        aria-label={`${note.author} : ${note.file}`}
+        aria-label={note.role ? `${note.author} (${note.role})` : note.author}
         className="grid size-7 place-items-center rounded-full rounded-bl-[4px] border-2 border-c-bg bg-c-accent font-geist-m text-[11px] font-bold text-white shadow-[0_6px_18px_rgba(0,112,243,0.45)] transition-transform hover:scale-110"
       >
         {note.id}
@@ -103,17 +106,42 @@ export function PreviewPin({
           id={tipId}
           role="tooltip"
           className={cn(
-            "absolute z-50 w-60 max-w-[calc(100vw-3.5rem)] sm:w-64",
+            "absolute z-50 w-64 max-w-[calc(100vw-3.5rem)] sm:w-72",
             placement === "top" ? "bottom-7 pb-2" : "top-7 pt-2",
             align === "right" ? "right-0" : "left-0",
           )}
         >
           <div className="rounded-xl border border-[#2e2e2e] bg-[#111111]/95 p-3 text-left text-xs leading-5 text-[#ededed] shadow-2xl backdrop-blur-xl">
-            <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] text-white/55">
-              <strong className="font-semibold text-white">{note.author}</strong>
-              <span className="font-geist-m">{note.file}</span>
+            <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[11px]">
+              <span className="truncate">
+                <strong className="font-semibold text-white">
+                  {note.author}
+                </strong>
+                {note.role && (
+                  <span className="text-white/50"> · {note.role}</span>
+                )}
+              </span>
+              <span className="shrink-0 font-geist-m text-[10px] text-white/45">
+                {note.time}
+              </span>
             </div>
             <p className="text-white/85">{note.body}</p>
+            {note.replies?.map((reply, idx) => (
+              <div
+                key={idx}
+                className="mt-2.5 border-t border-white/10 pt-2.5"
+              >
+                <div className="mb-1 flex items-baseline justify-between gap-2 text-[11px]">
+                  <strong className="font-semibold text-white">
+                    {reply.author}
+                  </strong>
+                  <span className="shrink-0 font-geist-m text-[10px] text-white/45">
+                    {reply.time}
+                  </span>
+                </div>
+                <p className="text-white/85">{reply.body}</p>
+              </div>
+            ))}
           </div>
         </div>
       )}

@@ -8,7 +8,6 @@ import {
   type SVGProps,
 } from "react";
 import { SectionShell } from "../SectionShell";
-import { PreviewPin } from "../PreviewPin";
 import { ButtonLink, buttonClass } from "../ui/button";
 import { AddToContacts } from "@/components/system/AddToContacts";
 import {
@@ -36,6 +35,37 @@ const PERSONA_ICON: Record<
   instagram: InstagramIcon,
 };
 
+function fallbackCopyText(text: string): boolean {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.top = "0";
+  ta.style.left = "0";
+  ta.style.opacity = "0";
+  ta.style.fontSize = "16px";
+  document.body.appendChild(ta);
+
+  const selection = document.getSelection();
+  const prevRange =
+    selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+
+  try {
+    ta.focus({ preventScroll: true });
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    document.body.removeChild(ta);
+    if (selection && prevRange) {
+      selection.removeAllRanges();
+      selection.addRange(prevRange);
+    }
+  }
+}
+
 export function Contact({
   dict,
   locale,
@@ -55,18 +85,27 @@ export function Contact({
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
+  const markCopied = () => {
+    setCopied(true);
+    pushCleanLog("CLIPBOARD", `copied ${site.email}`, "ok");
+    window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setCopied(false), 2000);
+  };
+
   const handleCopyEmail = () => {
     const clip = navigator.clipboard;
-    if (!clip?.writeText) return;
-    clip
-      .writeText(site.email)
-      .then(() => {
-        setCopied(true);
-        pushCleanLog("CLIPBOARD", `copied ${site.email}`, "ok");
-        window.clearTimeout(timerRef.current);
-        timerRef.current = window.setTimeout(() => setCopied(false), 2000);
-      })
-      .catch(() => {});
+    if (clip?.writeText) {
+      clip
+        .writeText(site.email)
+        .then(markCopied)
+        .catch(() => {
+          if (fallbackCopyText(site.email)) markCopied();
+        });
+      return;
+    }
+    if (fallbackCopyText(site.email)) {
+      markCopied();
+    }
   };
 
   return (
@@ -77,14 +116,6 @@ export function Contact({
         number={dict.contact.number}
         title={dict.contact.title}
         spec="SectionShell#contact · qr + spotlight"
-        pin={
-          <PreviewPin
-            noteKey="contact"
-            locale={locale}
-            align="right"
-            className="top-14 right-4 sm:top-16 sm:right-6"
-          />
-        }
       >
         <p className="-mt-4 max-w-lg text-sm leading-6 text-c-muted">
           {dict.contact.catch}
@@ -105,7 +136,7 @@ export function Contact({
               onClick={handleCopyEmail}
               title={`${copy.copyLabel} (${site.email})`}
               aria-label={copied ? copy.copiedLabel : copy.copyLabel}
-              className="inline-flex items-center gap-1.5 border-l border-c-bg/20 px-3 font-geist-m text-xs transition-colors hover:bg-c-fg-hover focus-visible:outline-offset-[-2px]"
+              className="inline-flex items-center gap-1.5 border-l border-c-bg/20 px-3.5 font-geist-m text-xs transition-colors hover:bg-c-fg-hover focus-visible:outline-offset-[-2px]"
             >
               {copied ? (
                 <>
@@ -200,14 +231,6 @@ export function Contact({
         <span aria-hidden className="c-cross -top-[6px] -left-[6px]" />
         <span aria-hidden className="c-cross -top-[6px] -right-[6px]" />
         <span aria-hidden className="c-section-beam -top-px" />
-        {/* Posé sur la ligne supérieure du footer, à gauche : ne gêne ni © 2026 ni la barre mobile */}
-        <PreviewPin
-          noteKey="footer"
-          locale={locale}
-          align="left"
-          placement="top"
-          className="-top-3.5 left-5 sm:left-6"
-        />
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p>
             © {new Date().getFullYear()} - {dict.footer.credits}
