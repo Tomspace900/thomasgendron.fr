@@ -100,7 +100,7 @@ export const en = {
       geodoku:
         "Daily 3×3 geographic grid puzzle: cross criteria to find nine valid countries, generated automatically every morning.",
       "phase-diversity":
-        "Web interface wrapping an adaptive-optics Python algorithm to visualise wavefront reconstruction.",
+        "Astronomy research tool: local interface to drive an adaptive-optics Python algorithm and reconstruct the wavefront.",
       cooked:
         "Voice-first mobile cooking copilot: dictate groceries and fridge contents for tailored recipes with memory across meals.",
       budgette:
@@ -118,7 +118,7 @@ export const en = {
       geodoku:
         "Daily geographic puzzle: a 3×3 grid of countries to fill by crossing criteria. Self-running grid generation and scheduling algorithms server-side. UI/UX, SEO, monitoring, and the rest.",
       "phase-diversity":
-        "Web interface wrapping an existing Python algorithm used by astrophysicists. A research tool to tune optical parameters, visualise the wavefront reconstruction, and follow the tuning of the phase-diversity algorithm.",
+        "Local interface built for astrophysics researchers around a Python phase-diversity algorithm. Defocused FITS image import, optical setup configuration (VLT, ELT...), side-by-side multi-run comparison, iteration tree, live solver logs, and more.",
       cooked:
         "Voice-first mobile cooking copilot: tell it what's in the fridge or on your grocery list, and it suggests recipes while remembering your habits from one meal to the next.",
       budgette:
@@ -136,7 +136,7 @@ export const en = {
       geodoku:
         "The first side project I pushed this far. A production app that runs, around 100 players every day. I'm proud of it.",
       "phase-diversity":
-        "Built for my father, an astronomer. It isn't in production, but astrophysicists use it locally for their research.",
+        "Built first for my father, an astronomer, then redesigned and shipped as a pip package (phase-diversity-app). It runs locally by design: researchers can tweak the core algorithm on the fly, and their sensitive data and images never leave their machine.",
       cooked:
         "Built to be used with flour on your hands. Still under construction with plans to open it up later: a real playground around voice interfaces and conversational memory.",
       budgette:

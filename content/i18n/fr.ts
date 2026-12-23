@@ -108,7 +108,7 @@ export const fr = {
       geodoku:
         "Puzzle géographique quotidien en grille 3×3 : croiser des critères pour trouver neuf pays valides, généré automatiquement chaque matin.",
       "phase-diversity":
-        "Interface web pour piloter un algorithme Python d'optique adaptative et visualiser la reconstruction du front d'onde.",
+        "Outil recherche en astronomie : interface locale pour piloter un algorithme Python d'optique adaptative et reconstruire le front d'onde.",
       cooked:
         "Copilote culinaire vocal sur mobile : dicter ses courses et son frigo pour obtenir des recettes adaptées d'un repas à l'autre.",
       budgette:
@@ -126,7 +126,7 @@ export const fr = {
       geodoku:
         "Puzzle géographique quotidien : une grille de 3×3 pays à remplir en croisant des critères. Algorithmes de génération et planification des grilles autonomes côté serveur. UI/UX, référencement, monitoring, etc.",
       "phase-diversity":
-        "Interface web qui enveloppe un algorithme Python existant utilisé par des astrophysiciens. Un outil de recherche pour ajuster des paramètres optiques, visualiser la reconstruction du front d'onde, et suivre le tuning de l'algorithme de diversité de phase.",
+        "Interface locale conçue pour des chercheurs en astrophysique autour d'un algorithme Python de diversité de phase. Import d'images FITS défocalisées, configuration du banc optique (VLT, ELT...), comparaison multi-runs côte à côte, arbre des itérations, logs du solveur en direct, etc.",
       cooked:
         "Copilote culinaire vocal sur mobile : on lui dicte ses courses, ce qu'il reste dans le frigo, et il propose des recettes adaptées en gardant la mémoire d'un repas à l'autre.",
       budgette:
@@ -144,7 +144,7 @@ export const fr = {
       geodoku:
         "Mon premier projet perso poussé aussi loin. Une production qui tourne, autour de 100 joueurs chaque jour. J'en suis fier.",
       "phase-diversity":
-        "Développé pour mon père, astronome. L'outil n'est pas en production mais utilisé localement par les astrophysiciens pour la recherche scientifique.",
+        "Développé d'abord pour mon père, astronome, puis refondu et distribué en paquet pip (phase-diversity-app). L'outil tourne volontairement en local : c'est modulable pour les chercheurs, qui peuvent modifier l'algorithme cœur en direct, et surtout leurs données et images peuvent être sensibles et ne quittent jamais leur machine.",
       cooked:
         "Pensé pour être utilisé les mains dans la farine. Encore en construction avec l'envie de le rendre public plus tard : un vrai terrain de jeu autour des interfaces vocales et de la mémoire conversationnelle.",
       budgette:
