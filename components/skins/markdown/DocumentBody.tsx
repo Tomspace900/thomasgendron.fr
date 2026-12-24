@@ -692,8 +692,20 @@ stack: [${selected.tags.join(", ")}]
                   className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
                 >
                   {rendered
-                    ? `${dict.projects.seeLive} ↗`
-                    : `[${dict.projects.seeLive}](${formatShortUrl(selected.live)})`}
+                    ? `${selected.liveLabel?.[locale] ?? dict.projects.seeLive} ↗`
+                    : `[${selected.liveLabel?.[locale] ?? dict.projects.seeLive}](${formatShortUrl(selected.live)})`}
+                </a>
+              )}
+              {selected.extraLink && (
+                <a
+                  href={selected.extraLink.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
+                >
+                  {rendered
+                    ? `${selected.extraLink.label[locale]} ↗`
+                    : `[${selected.extraLink.label[locale]}](${formatShortUrl(selected.extraLink.href)})`}
                 </a>
               )}
               {selected.repo ? (
@@ -711,18 +723,6 @@ stack: [${selected.tags.join(", ")}]
                 <span className="text-[#858076]">
                   {dict.projects.privateRepo}
                 </span>
-              )}
-              {selected.extraLink && (
-                <a
-                  href={selected.extraLink.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-[#00875a] underline decoration-[#00875a]/35 underline-offset-3 hover:decoration-[#00875a]"
-                >
-                  {rendered
-                    ? `${selected.extraLink.label[locale]} ↗`
-                    : `[${selected.extraLink.label[locale]}](${formatShortUrl(selected.extraLink.href)})`}
-                </a>
               )}
             </div>
           </div>

@@ -26,12 +26,14 @@ export function buildLlmsTxt(locale: Locale = "fr"): string {
       const kind = dict.projects.kinds[p.kind];
       const tags = p.tags.join(", ");
       const links: string[] = [];
-      if (p.live) links.push(`[${dict.projects.seeLive}](${p.live})`);
-      if (p.repo) links.push(`[${dict.projects.seeCode}](${p.repo})`);
-      else links.push(dict.projects.privateRepo);
+      if (p.live) {
+        links.push(`[${p.liveLabel?.[locale] ?? dict.projects.seeLive}](${p.live})`);
+      }
       if (p.extraLink) {
         links.push(`[${p.extraLink.label[locale]}](${p.extraLink.href})`);
       }
+      if (p.repo) links.push(`[${dict.projects.seeCode}](${p.repo})`);
+      else links.push(dict.projects.privateRepo);
       const desc = dict.projects.items[p.slug];
       const takeaway = dict.projects.takeaways[p.slug];
       return `- **${p.name}** (${kind}, ${p.year} | ${tags}): ${desc} ${takeaway} (${links.join(" · ")})`;

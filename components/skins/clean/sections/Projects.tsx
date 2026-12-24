@@ -222,10 +222,10 @@ export function Projects({
                       className="border-b border-c-border"
                       imageClassName="transition-transform duration-300 group-hover:scale-[1.02]"
                     />
-                    {project.live && (
+                    {(project.badgeLabel || project.live) && (
                       <span className="c-radius-pill absolute right-3 bottom-3 inline-flex items-center gap-1.5 border border-emerald-500/35 bg-black/75 px-2.5 py-0.5 font-geist-m text-[10px] text-emerald-400 backdrop-blur-md">
                         <span className="size-1.5 rounded-full bg-emerald-400" />
-                        {hostnameOf(project.live)}
+                        {project.badgeLabel ?? hostnameOf(project.live!)}
                       </span>
                     )}
                   </div>
@@ -360,7 +360,19 @@ export function Projects({
                   variant="primary"
                   size="sm"
                 >
-                  {dict.projects.seeLive}
+                  {selected.liveLabel?.[locale] ?? dict.projects.seeLive}
+                  <ArrowUpRightIcon size={14} />
+                </ButtonLink>
+              )}
+              {selected.extraLink && (
+                <ButtonLink
+                  href={selected.extraLink.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  variant="outline"
+                  size="sm"
+                >
+                  {selected.extraLink.label[locale]}
                   <ArrowUpRightIcon size={14} />
                 </ButtonLink>
               )}
@@ -380,18 +392,6 @@ export function Projects({
                   <LockIcon size={14} />
                   {dict.projects.privateRepo}
                 </span>
-              )}
-              {selected.extraLink && (
-                <ButtonLink
-                  href={selected.extraLink.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  variant="outline"
-                  size="sm"
-                >
-                  {selected.extraLink.label[locale]}
-                  <ArrowUpRightIcon size={14} />
-                </ButtonLink>
               )}
             </div>
           </div>

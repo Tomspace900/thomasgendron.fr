@@ -297,17 +297,7 @@ export function ProjectsList({
                   rel="noreferrer"
                   className="w95-btn text-black no-underline"
                 >
-                  {dict.projects.seeLive}…
-                </a>
-              )}
-              {selected.repo && (
-                <a
-                  href={selected.repo}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w95-btn text-black no-underline"
-                >
-                  {dict.projects.seeCode}…
+                  {selected.liveLabel?.[locale] ?? dict.projects.seeLive}…
                 </a>
               )}
               {selected.extraLink && (
@@ -318,6 +308,16 @@ export function ProjectsList({
                   className="w95-btn text-black no-underline"
                 >
                   {selected.extraLink.label[locale]}…
+                </a>
+              )}
+              {selected.repo && (
+                <a
+                  href={selected.repo}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w95-btn text-black no-underline"
+                >
+                  {dict.projects.seeCode}…
                 </a>
               )}
               <W95Button

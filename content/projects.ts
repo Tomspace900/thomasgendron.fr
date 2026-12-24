@@ -57,6 +57,10 @@ export type Project = {
   media?: ProjectMedia;
   repo?: string;
   live?: string;
+  /** Libellé personnalisé du bouton `live` (défaut : `dict.projects.seeLive`) */
+  liveLabel?: Record<Locale, string>;
+  /** Libellé personnalisé de la pastille sur la carte (défaut : domaine de `live`) */
+  badgeLabel?: string;
   extraLink?: ProjectExtraLink;
 };
 
@@ -93,7 +97,7 @@ export const projects: Project[] = [
         width: 1600,
         height: 1000,
       },
-      backdrop: "#f3f1ed",
+      backdrop: "#ecefe9",
       // 9 mobile / 4 desktop (~70 % mobile) : jeu & OTP mobile, stats & back-office desktop
       slides: buildSlides("geodoku", [
         ["01-cover", "mobile", "Grille du jour en cours", "Daily grid in progress"],
@@ -126,7 +130,7 @@ export const projects: Project[] = [
         width: 1600,
         height: 1000,
       },
-      backdrop: "#f4f4f6",
+      backdrop: "#e6e2f5",
       // 100 % desktop : outil scientifique de poste de travail
       slides: buildSlides("phase-diversity", [
         ["01-cover", "desktop", "Analyse de phase et spectre modal", "Phase map & modal spectrum"],
@@ -138,14 +142,20 @@ export const projects: Project[] = [
         ["07-dark-analysis", "desktop", "Mode sombre et logs du solveur", "Dark mode & live solver logs"],
       ]),
     },
-    repo: "https://github.com/Tomspace900/phase-diversity-monorepo",
+    live: "https://www.phase-diversity.thomasgendron.fr",
+    liveLabel: {
+      fr: "Voir la démo",
+      en: "View demo",
+    },
+    badgeLabel: "pip install phase-diversity-app",
     extraLink: {
-      href: "https://github.com/ricogendron/phase-diversity",
+      href: "https://pypi.org/project/phase-diversity-app/",
       label: {
-        fr: "Algorithme initial",
-        en: "Original algorithm",
+        fr: "Paquet PyPI",
+        en: "PyPI package",
       },
     },
+    repo: "https://github.com/Tomspace900/phase-diversity-monorepo",
   },
   {
     slug: "cooked",
@@ -159,7 +169,7 @@ export const projects: Project[] = [
         width: 1600,
         height: 1000,
       },
-      backdrop: "#140f0c",
+      backdrop: "#1e120b",
       // 100 % mobile natif
       slides: buildSlides(
         "cooked",
@@ -189,7 +199,7 @@ export const projects: Project[] = [
         width: 1600,
         height: 1000,
       },
-      backdrop: "#09090b",
+      backdrop: "#080e0d",
       // ~50/50 : dashboards & graphes desktop, copilote IA / opérations / réglages mobile
       slides: buildSlides("budgette", [
         ["01-cover", "desktop", "Aperçu mensuel & rythme", "Monthly overview & pace"],

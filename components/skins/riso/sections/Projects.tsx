@@ -219,7 +219,18 @@ export function Projects({
                   variant="ink"
                   className="px-3.5 py-2 text-xs sm:px-5 sm:py-3 sm:text-sm"
                 >
-                  {dict.projects.seeLive} ↗
+                  {selected.liveLabel?.[locale] ?? dict.projects.seeLive} ↗
+                </ButtonLink>
+              )}
+              {selected.extraLink && (
+                <ButtonLink
+                  href={selected.extraLink.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  variant="paper"
+                  className="px-3.5 py-2 text-xs sm:px-5 sm:py-3 sm:text-sm"
+                >
+                  {selected.extraLink.label[locale]} ↗
                 </ButtonLink>
               )}
               {selected.repo ? (
@@ -236,17 +247,6 @@ export function Projects({
                 <span className="font-mono text-xs font-bold uppercase opacity-55">
                   {dict.projects.privateRepo}
                 </span>
-              )}
-              {selected.extraLink && (
-                <ButtonLink
-                  href={selected.extraLink.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  variant="paper"
-                  className="px-3.5 py-2 text-xs sm:px-5 sm:py-3 sm:text-sm"
-                >
-                  {selected.extraLink.label[locale]} ↗
-                </ButtonLink>
               )}
             </div>
           </div>
