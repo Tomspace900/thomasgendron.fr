@@ -55,8 +55,8 @@ export function VercelToolbar({ locale }: { locale: Locale }) {
 
   const toolbarRef = useRef<HTMLDivElement>(null);
 
-  // Fermée par défaut sur mobile (< 640px), ouverte sur desktop
-  const [collapsed, setCollapsed] = useState(false);
+  // Fermée par défaut sur mobile comme sur desktop
+  const [collapsed, setCollapsed] = useState(true);
   const [panel, setPanel] = useState<ActivePanel>(null);
 
   // États des modes
@@ -112,7 +112,7 @@ export function VercelToolbar({ locale }: { locale: Locale }) {
     };
   }, [panel]);
 
-  // Log initial unique + mesure Speed Insights réelle + repli par défaut sur mobile
+  // Log initial unique + mesure Speed Insights réelle
   useEffect(() => {
     const updateVp = () => {
       setViewport(
@@ -121,9 +121,6 @@ export function VercelToolbar({ locale }: { locale: Locale }) {
     };
 
     const raf = window.requestAnimationFrame(() => {
-      if (window.innerWidth < 640) {
-        setCollapsed(true);
-      }
       const nav = performance.getEntriesByType(
         "navigation",
       )[0] as PerformanceNavigationTiming | undefined;

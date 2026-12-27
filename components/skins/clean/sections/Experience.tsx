@@ -39,31 +39,31 @@ export function Experience({
     let raf = 0;
     const syncFill = () => {
       raf = 0;
+      if (document.documentElement.hasAttribute("data-frozen")) return;
       const el = railRef.current;
       const track = trackRef.current;
       const fill = fillRef.current;
       if (!el || !track || !fill) return;
       const r = el.getBoundingClientRect();
+      const trackRect = track.getBoundingClientRect();
       const vh = window.innerHeight;
       const ratio = Math.min(
         1,
         Math.max(0, (vh * 0.65 - r.top) / Math.max(1, r.height * 0.85)),
       );
-      fill.style.transform = `scaleY(${ratio})`;
-
-      // Allume chaque point gris dans la teinte d'accent dès que le rail l'atteint
-      const trackRect = track.getBoundingClientRect();
       const fillBottom = trackRect.top + trackRect.height * ratio;
-      for (const dot of dotRefs.current) {
-        if (!dot) continue;
+      // Toutes les lectures de géométrie avant les écritures DOM (zéro reflow forcé)
+      const lit = dotRefs.current.map((dot) => {
+        if (!dot || ratio <= 0.01) return false;
         const dotRect = dot.getBoundingClientRect();
-        const dotCenter = dotRect.top + dotRect.height / 2;
-        if (ratio > 0.01 && dotCenter <= fillBottom + 2) {
-          dot.dataset.lit = "true";
-        } else {
-          delete dot.dataset.lit;
-        }
-      }
+        return dotRect.top + dotRect.height / 2 <= fillBottom + 2;
+      });
+      fill.style.transform = `scaleY(${ratio})`;
+      dotRefs.current.forEach((dot, idx) => {
+        if (!dot) return;
+        if (lit[idx]) dot.dataset.lit = "true";
+        else delete dot.dataset.lit;
+      });
     };
 
     const onScroll = () => {

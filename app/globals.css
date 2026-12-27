@@ -47,6 +47,7 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
@@ -292,6 +293,11 @@ html[data-vt="color-scheme"]::view-transition-new(root) {
   pointer-events: none;
   z-index: 10;
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (max-width: 1047px) {
+  [data-skin="clean"] .c-cross {
+    display: none;
+  }
 }
 [data-skin="clean"] .c-cross::before,
 [data-skin="clean"] .c-cross::after {

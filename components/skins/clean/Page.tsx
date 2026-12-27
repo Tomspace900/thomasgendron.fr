@@ -11,7 +11,7 @@ import type { PageProps } from "../types";
 export function Page({ dict, locale, personas, contactQr }: PageProps) {
   return (
     <MotionConfig reducedMotion="user">
-      <div className="mx-auto max-w-5xl border-x border-c-border">
+      <div className="mx-auto max-w-5xl border-x border-c-border max-lg:overflow-x-clip">
         <Hero dict={dict} locale={locale} />
         <About dict={dict} locale={locale} />
         <Projects dict={dict} locale={locale} />
