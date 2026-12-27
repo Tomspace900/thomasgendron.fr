@@ -23,6 +23,8 @@ export const en = {
   },
   system: {
     pillLabel: "{name} version, {year}. See all 4 versions of the site",
+    pillTip: "Switch style",
+    pillCue: "Switch style ↓",
     backToPage: "Back to the page",
     switcherLabel: "The 4 versions of the site",
     openCard: "Open the {name} version, {year}",
@@ -71,8 +73,8 @@ export const en = {
     number: "01",
     title: "In short",
     body: [
-      "I'm a full-stack engineer at Canal+ on weekdays, and the rest of the time I love wracking my brain to bring all sorts of ideas to life. They rarely make it to the finish line, I'll admit, but I learn a ton along the way.",
-      "So I have a well-stocked drawer of unfinished side projects. Still, fuelled by a fair amount of unsweetened espressos, a few actually made it to real users, and no, not just my mum being polite!",
+      "I'm a full-stack engineer at Canal+ on weekdays, and the rest of the time I love wracking my brain to bring all sorts of ideas to life, full of challenges where I learn a ton.",
+      "So I have a well-stocked drawer of side projects always simmering away. Fuelled by a fair amount of unsweetened espressos, a few actually made it to real users, and no, not just my mum being polite!",
       "Outside of that, I still find time for my first loves: torn between an ARTE documentary on the Cassini-Huygens mission and one on the wildebeest migration in the Serengeti, cooking a butter chicken, or booking a ticket to anywhere on this huge globe I haven't been yet.",
     ],
   },
@@ -165,8 +167,11 @@ export const en = {
     mute: "Don't disturb me again",
     why: "How I know that",
     offline: "pre-written line (no API key)",
-    introNote:
-      "Welcome to {year}, the {name} version. The other eras live in the pill below.",
+    introNotes: [
+      "This site has several faces… Shall we go back in time?",
+      "Still in {year}. The 1997 version is worth at least a peek.",
+      "Same content, another era: {othersOr}, your pick.",
+    ],
     skinNotes: {
       word: "Same content, 1997 edition. All that's missing is the paperclip, and I'll spare you that.",
       riso: "Same content, new outfit: ink everywhere. That's the whole idea.",

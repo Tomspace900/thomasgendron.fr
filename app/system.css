@@ -1,6 +1,6 @@
 /*
   Couche système (identique dans les 4 skins) : aperçus des skins, pilule,
-  multitâche, onboarding, notification du concierge, infobulle QR.
+  multitâche, notification du concierge, infobulle QR.
   Importée par app/(site)/layout.tsx juste après globals.css.
 */
 
@@ -31,6 +31,7 @@
   -webkit-font-smoothing: antialiased;
 }
 [data-preview] {
+  contain: strict;
   pointer-events: none;
   user-select: none;
 }
@@ -41,18 +42,43 @@
   opacity: 1 !important;
   transform: none !important;
 }
-/* Curseur encreur et autres éléments propres à la souris : pas d'aperçu */
-[data-preview] [data-preview-hide] {
-  display: none;
+/* Aperçus figés : on coupe toutes les animations infinies, transitions et
+   filtres GPU coûteux (backdrop-filter, grain SVG feTurbulence) pour éviter
+   la saturation mémoire/GPU sur 4 pages rendues simultanément. */
+[data-preview] *,
+[data-preview] *::before,
+[data-preview] *::after {
+  animation: none !important;
+  transition: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
-[data-preview] .preview-content {
-  will-change: transform;
+/* Curseur encreur, grain plein écran et éléments propres à la souris :
+   absents des aperçus et suspendus pendant le vol FLIP (`data-frozen`). */
+[data-preview] [data-preview-hide],
+[data-preview] .grain-overlay,
+html[data-frozen] #stage [data-preview-hide],
+html[data-frozen] #stage .grain-overlay {
+  display: none !important;
+}
+html[data-frozen] #stage *,
+html[data-frozen] #stage *::before,
+html[data-frozen] #stage *::after {
+  animation-play-state: paused !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* Indice de scroll du hero Riso : s'efface au survol/guidage de la pilule
+   pour ne jamais entrer en collision avec l'infobulle `Changer de style`. */
+html[data-pill-hover] .riso-scroll-hint,
+html[data-pill-guide] .riso-scroll-hint {
+  opacity: 0 !important;
 }
 
 /* --------------- Couche système : pilule, multitâche, notification --------------- */
 
 /* Identique dans les 4 skins. Ordre : multitâche 300, page en vol 310,
-   pilule 320, notification 330, bloqueur d'onboarding 340. */
+   pilule 320, notification 330. */
 :root {
   --system-bottom: 0px;
   --sys-ease: cubic-bezier(0.3, 0.7, 0.2, 1);
@@ -77,7 +103,7 @@ html[data-pill-hover] {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  width: 220px;
+  width: min(204px, calc(100vw - 120px));
   height: 64px;
   padding: 0 0 12px;
   border: 0;
@@ -90,7 +116,7 @@ html[data-pill-hover] {
   -webkit-tap-highlight-color: transparent;
   cursor: pointer;
   transition: padding 0.3s var(--sys-ease);
-  --pw: 126px;
+  --pw: 176px;
   /* Repliée, la jauge passe en négatif, strictement noir ou blanc : chaque
      segment filtre ce qu'il y a derrière lui (niveaux de gris, inversion,
      contraste poussé, après un flou qui gomme le texte dessous). Fond clair :
@@ -107,6 +133,7 @@ html[data-pill-hover] {
 }
 .sys-pill {
   position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -114,7 +141,7 @@ html[data-pill-hover] {
   height: 46px;
   border-radius: 23px;
   border: 1.5px solid rgba(255, 255, 255, 0.16);
-  background: rgba(22, 20, 18, 0.9);
+  background: rgba(22, 20, 18, 0.92);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
   overflow: hidden;
   white-space: nowrap;
@@ -135,80 +162,310 @@ html[data-pill-hover] {
   opacity: 0;
   transition: opacity 0.2s;
 }
-.sys-lbl {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  transition: opacity 0.2s 0.12s;
-}
-.sys-yr {
-  font-weight: 700;
-  font-size: 14px;
-  line-height: 1;
-}
-.sys-dots {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.sys-dots i {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.35);
+.sys-tip {
+  position: absolute;
+  left: 50%;
+  bottom: 84px;
+  transform: translate(-50%, 5px);
+  z-index: 4;
+  display: block;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(22, 20, 18, 0.94);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  color: rgba(255, 255, 255, 0.94);
+  font:
+    500 12px/1 var(--font-archivo),
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
   transition:
-    width 0.25s,
-    background-color 0.25s;
+    opacity 0.18s,
+    transform 0.18s var(--sys-ease);
 }
-.sys-dots i.on {
-  width: 16px;
-  background: #fff;
+.sys-bar:not(.swon):not(.drag):focus-visible .sys-tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
-.sys-bar:not(.mini):hover .sys-pill {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.34);
+@media (hover: hover) and (pointer: fine) {
+  .sys-bar:not(.swon):not(.drag):hover .sys-tip {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
 }
-.sys-bar:active .sys-pill {
-  transform: scale(0.96);
+
+/* Pochette : les 4 tranches de cartes qui dépassent de quelques pixels
+   derrière la pilule, pour montrer visuellement les 4 époques empilées
+   sans créer un second menu cliquable. */
+.sys-fan {
+  position: absolute;
+  left: 50%;
+  bottom: 38px;
+  width: 0;
+  height: 0;
+  z-index: 1;
+  pointer-events: none;
+  transition:
+    opacity 0.24s var(--sys-ease),
+    transform 0.3s var(--sys-ease);
 }
-/* Fin d'onboarding : deux pulsations douces, et un anneau blanc (celui des
-   cartes du multitâche) qui s'étend et s'efface. `scale` et non `transform`,
-   pour ne pas se battre avec le survol et l'appui. */
-.sys-bar::after {
+.sys-fcard {
+  position: absolute;
+  left: -18px;
+  bottom: 0;
+  width: 36px;
+  height: 28px;
+  transform-origin: 50% 100%;
+  transition: transform 0.34s cubic-bezier(0.22, 1.24, 0.36, 1);
+}
+.sys-fcard[data-s="word"] {
+  --fx: -36px;
+  --fy: 2px;
+  --fr: -7deg;
+  --fhx: -44px;
+  --fhy: -6px;
+  --fhr: -11deg;
+}
+.sys-fcard[data-s="riso"] {
+  --fx: -12px;
+  --fy: -1px;
+  --fr: -2.5deg;
+  --fhx: -15px;
+  --fhy: -9px;
+  --fhr: -4deg;
+}
+.sys-fcard[data-s="clean"] {
+  --fx: 12px;
+  --fy: -1px;
+  --fr: 2.5deg;
+  --fhx: 15px;
+  --fhy: -9px;
+  --fhr: 4deg;
+}
+.sys-fcard[data-s="markdown"] {
+  --fx: 36px;
+  --fy: 2px;
+  --fr: 7deg;
+  --fhx: 44px;
+  --fhy: -6px;
+  --fhr: 11deg;
+}
+.sys-fcard {
+  transform: translate(var(--fx), var(--fy)) rotate(var(--fr));
+}
+.sys-fcard.on {
+  z-index: 2;
+  transform: translate(var(--fx), calc(var(--fy) - 2px)) rotate(var(--fr));
+}
+.sys-fcard > i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.34);
+  transform-origin: 50% 100%;
+}
+.sys-fcard.on > i {
+  border-color: rgba(255, 255, 255, 0.9);
+}
+.sys-fcard[data-s="word"] > i {
+  background: linear-gradient(
+    180deg,
+    #000080 0%,
+    #1084d0 36%,
+    #c0c0c0 36%,
+    #c0c0c0 54%,
+    #ffffff 54%
+  );
+}
+.sys-fcard[data-s="riso"] > i {
+  background: linear-gradient(135deg, #ff4fa3 60%, #ffd500 60%);
+}
+.sys-fcard[data-s="clean"] > i {
+  background: linear-gradient(180deg, #3f3f46 0%, #09090b 100%);
+  border-color: rgba(255, 255, 255, 0.56);
+}
+.sys-fcard[data-s="markdown"] > i {
+  background: linear-gradient(180deg, #00875a 0%, #00875a 28%, #faf9f6 28%);
+}
+
+/* Focus clavier (y compris tablette/tactile) + survol desktop : la pochette
+   s'entrouvre ensemble en éventail serré. */
+.sys-bar:not(.swon):not(.drag):focus-visible .sys-fcard {
+  transform: translate(var(--fhx), var(--fhy)) rotate(var(--fhr));
+}
+.sys-bar:not(.swon):not(.drag):focus-visible .sys-fcard.on {
+  transform: translate(var(--fhx), calc(var(--fhy) - 2px)) rotate(var(--fhr));
+}
+@media (hover: hover) and (pointer: fine) {
+  .sys-bar:not(.swon):not(.drag):hover .sys-fcard {
+    transform: translate(var(--fhx), var(--fhy)) rotate(var(--fhr));
+  }
+  .sys-bar:not(.swon):not(.drag):hover .sys-fcard.on {
+    transform: translate(var(--fhx), calc(var(--fhy) - 2px)) rotate(var(--fhr));
+  }
+}
+
+/* Guidage synchronisé avec la notif d'intro du concierge : les 4 bouts de
+   cartes sortent un peu plus, le badge `Changer de style ↓` s'affiche et,
+   sur la 1ère apparition (`pulse`), la vague court de gauche à droite
+   avec le bounce + ring (contraste bicolore lisible sur fonds clairs et sombres). */
+.sys-bar[data-guide]:not(.swon):not(.drag) .sys-tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  font-weight: 700;
+  border-color: rgba(255, 255, 255, 0.34);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.sys-bar[data-guide]:not(.swon):not(.drag) .sys-fcard {
+  transform: translate(var(--fhx), var(--fhy)) rotate(var(--fhr));
+}
+.sys-bar[data-guide]:not(.swon):not(.drag) .sys-fcard.on {
+  transform: translate(var(--fhx), calc(var(--fhy) - 2px)) rotate(var(--fhr));
+}
+.sys-bar[data-guide]:not(.swon):not(.drag) .sys-pill {
+  border-color: rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 0 0 1.5px rgba(255, 255, 255, 0.72),
+    0 0 0 3px rgba(22, 20, 18, 0.28),
+    0 12px 30px rgba(0, 0, 0, 0.4);
+}
+.sys-bar[data-guide="pulse"]:not(.swon):not(.drag):not(:hover) .sys-fcard > i {
+  animation: sys-fcard-wave 1.75s cubic-bezier(0.34, 1.4, 0.64, 1) infinite;
+  animation-delay: calc(var(--i) * 0.24s);
+}
+.sys-bar[data-guide="pulse"]:not(.swon):not(.drag):not(:hover) .sys-tip {
+  animation: sys-guide-tip 1.4s ease-in-out infinite;
+}
+.sys-bar[data-guide="pulse"]:not(.swon):not(.drag):not(:hover) .sys-pill {
+  animation: sys-guide-pill 1.2s ease-in-out infinite;
+}
+.sys-bar[data-guide="pulse"]:not(.swon):not(.drag):not(:hover)::after {
   content: "";
   position: absolute;
   left: 50%;
   bottom: 12px;
+  z-index: 0;
   width: var(--pw);
   height: 46px;
   margin-left: calc(var(--pw) / -2);
   box-sizing: border-box;
-  border: 2px solid rgba(255, 255, 255, 0.9);
+  border: 2px solid rgba(22, 20, 18, 0.55);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.85),
+    0 0 0 1px rgba(255, 255, 255, 0.72);
   border-radius: 23px;
   opacity: 0;
   pointer-events: none;
+  animation: sys-guide-ring 1.2s ease-out infinite;
 }
-.sys-bar.pulse:not(.mini) .sys-pill {
-  animation: sys-pulse 0.9s ease-in-out 2;
-}
-.sys-bar.pulse:not(.mini)::after {
-  animation: sys-ring 0.9s ease-out 2;
-}
-@keyframes sys-pulse {
-  50% {
-    scale: 1.12;
+@keyframes sys-fcard-wave {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  16% {
+    transform: translateY(-9px) scale(1.13);
+  }
+  34% {
+    transform: translateY(0) scale(1);
   }
 }
-@keyframes sys-ring {
+/* Micro-vague expressive (1-2-3-4) sur les 4 cartes uniquement (sans ring)
+   au retour du mode lecture, au survol desktop et au clic sur la pilule. */
+.sys-bar.riffle:not(.mini):not(.swon):not([data-guide="pulse"])
+  .sys-fcard
+  > i {
+  animation: sys-fcard-riffle 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  animation-delay: calc(var(--i) * 62ms);
+}
+@keyframes sys-fcard-riffle {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-9px) scale(1.14);
+  }
+}
+@keyframes sys-guide-tip {
+  0%,
+  100% {
+    transform: translate(-50%, 0);
+  }
+  50% {
+    transform: translate(-50%, -4px);
+  }
+}
+@keyframes sys-guide-pill {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.05;
+  }
+}
+@keyframes sys-guide-ring {
   from {
-    opacity: 0.9;
+    opacity: 0.85;
     scale: 1;
   }
   to {
     opacity: 0;
-    scale: 1.45 1.9;
+    scale: 1.32 1.75;
   }
+}
+.sys-lbl {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: opacity 0.2s 0.12s;
+}
+.sys-swatch {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  flex: none;
+}
+.sys-swatch[data-s="word"] {
+  background: linear-gradient(135deg, #000080, #1084d0);
+}
+.sys-swatch[data-s="riso"] {
+  background: linear-gradient(135deg, #ff4fa3 50%, #ffd500 50%);
+}
+.sys-swatch[data-s="clean"] {
+  background: linear-gradient(135deg, #18181b 50%, #71717a 50%);
+}
+.sys-swatch[data-s="markdown"] {
+  background: linear-gradient(135deg, #faf9f6 40%, #00875a 40%);
+}
+.sys-name {
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
+}
+.sys-yr {
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1;
+  opacity: 0.6;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sys-bar:not(.mini):hover .sys-pill {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.34);
+  }
+}
+.sys-bar:active .sys-pill {
+  transform: scale(0.96);
 }
 .sys-bar.mini {
   padding-bottom: 7px;
@@ -216,18 +473,15 @@ html[data-pill-hover] {
 .sys-pill::before {
   content: "";
   position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  left: calc(var(--p, 0) * 100%);
+  inset: 0;
+  transform-origin: 100% 50%;
+  transform: scaleX(calc(1 - var(--p, 0)));
   opacity: 0;
   pointer-events: none;
-  -webkit-backdrop-filter: var(--neg);
-  backdrop-filter: var(--neg);
 }
 .sys-bar.mini .sys-pill {
-  width: 134px;
-  height: 5px;
+  width: 138px;
+  height: 7px;
   border-color: transparent;
   background: transparent;
   box-shadow: none;
@@ -238,10 +492,12 @@ html[data-pill-hover] {
     height 0.32s var(--sys-ease),
     transform 0.2s;
 }
-.sys-bar.mini .sys-pill::before {
+.sys-bar.mini:not(.swon) .sys-pill::before {
   opacity: 0.38;
+  -webkit-backdrop-filter: var(--neg);
+  backdrop-filter: var(--neg);
 }
-.sys-bar.mini .sys-prog {
+.sys-bar.mini:not(.swon) .sys-prog {
   opacity: 1;
   background: transparent;
   -webkit-backdrop-filter: var(--neg);
@@ -253,16 +509,23 @@ html[data-pill-hover] {
   transition-delay: 0s;
   transition-duration: 0.1s;
 }
+.sys-bar.mini .sys-fan,
+.sys-bar.swon .sys-fan {
+  opacity: 0;
+  transform: translateY(18px) scale(0.85);
+}
 .sys-bar.swon.mini .sys-pill {
   background: rgba(255, 255, 255, 0.88);
 }
 .sys-bar.swon.mini .sys-prog,
 .sys-bar.swon.mini .sys-pill::before {
   opacity: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .sys-bar.mini.drag .sys-pill {
-  width: 150px;
-  height: 7px;
+  width: 154px;
+  height: 9px;
 }
 @media (hover: hover) {
   .sys-bar.mini:not(.swon):hover {
@@ -272,33 +535,51 @@ html[data-pill-hover] {
     width: var(--pw);
     height: 46px;
     border-color: rgba(255, 255, 255, 0.16);
-    background: rgba(22, 20, 18, 0.9);
+    background: rgba(22, 20, 18, 0.92);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
   }
   .sys-bar.mini:not(.swon):hover .sys-prog,
   .sys-bar.mini:not(.swon):hover .sys-pill::before {
     opacity: 0;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   .sys-bar.mini:not(.swon):hover .sys-lbl {
     opacity: 1;
     transition-delay: 0.12s;
     transition-duration: 0.2s;
   }
+  .sys-bar.mini:not(.swon):hover .sys-fan {
+    opacity: 1;
+    transform: none;
+  }
+  .sys-bar.riffle.mini:not(.swon):not([data-guide="pulse"]):hover
+    .sys-fcard
+    > i {
+    animation: sys-fcard-riffle 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+    animation-delay: calc(var(--i) * 62ms);
+  }
 }
-.sys-bar.mini:focus-visible {
+.sys-bar.mini:not(.swon):focus-visible {
   padding-bottom: 12px;
 }
-.sys-bar.mini:focus-visible .sys-pill {
+.sys-bar.mini:not(.swon):focus-visible .sys-pill {
   width: var(--pw);
   height: 46px;
-  background: rgba(22, 20, 18, 0.9);
+  background: rgba(22, 20, 18, 0.92);
 }
-.sys-bar.mini:focus-visible .sys-prog,
-.sys-bar.mini:focus-visible .sys-pill::before {
+.sys-bar.mini:not(.swon):focus-visible .sys-prog,
+.sys-bar.mini:not(.swon):focus-visible .sys-pill::before {
   opacity: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-.sys-bar.mini:focus-visible .sys-lbl {
+.sys-bar.mini:not(.swon):focus-visible .sys-lbl {
   opacity: 1;
+}
+.sys-bar.mini:not(.swon):focus-visible .sys-fan {
+  opacity: 1;
+  transform: none;
 }
 
 /* Multitâche : rien que les cartes, fond teinté par l'époque visée */
@@ -333,16 +614,12 @@ html[data-pill-hover] {
   );
   pointer-events: none;
 }
-.sys-switcher.on,
-html[data-onboarding] .sys-switcher {
+.sys-switcher.on {
   opacity: 1;
   visibility: visible;
   transition:
     opacity 0.25s,
     background-color 0.6s;
-}
-html[data-onboarding] #stage {
-  visibility: hidden;
 }
 .sys-rail {
   position: relative;
@@ -413,6 +690,7 @@ html[data-onboarding] #stage {
 .sys-shot {
   position: relative;
   display: block;
+  contain: strict;
   overflow: hidden;
   border-radius: 14px;
   box-shadow:
@@ -422,109 +700,41 @@ html[data-onboarding] #stage {
   transition: transform 0.15s;
 }
 .sys-card.cur .sys-shot {
-  box-shadow:
-    0 0 0 3px rgba(255, 255, 255, 0.9),
-    0 18px 40px rgba(0, 0, 0, 0.5);
+  outline: 3px solid rgba(255, 255, 255, 0.9);
+  outline-offset: -3px;
 }
-.sys-rail.fit .sys-card:hover {
-  transform: translateY(-6px);
-}
-/* Survol simulé de l'onboarding (ordinateur) : le même que le vrai */
+.sys-rail.fit .sys-card:hover,
 .sys-rail.fit .sys-card.hov {
   transform: translateY(-6px);
-}
-/* Flèche de souris de l'onboarding sur ordinateur */
-.sys-cursor {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 335;
-  pointer-events: none;
-  opacity: 0;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
-  transition: opacity 0.25s;
-  will-change: transform;
-}
-.sys-cursor.on {
-  opacity: 1;
-}
-.sys-cursor svg {
-  display: block;
-  transform-origin: 2px 2px;
-  transition: transform 0.1s;
-}
-.sys-cursor.press svg {
-  transform: scale(0.86);
-}
-.sys-card.tap .sys-shot {
-  transform: scale(0.96);
-}
-.sys-touch {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 58px;
-  height: 58px;
-  margin: -29px 0 0 -29px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.45);
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75);
-  pointer-events: none;
-  z-index: 2;
-  animation: sys-touch 0.55s ease-out forwards;
-}
-@keyframes sys-touch {
-  0% {
-    transform: scale(0.4);
-    opacity: 0;
-  }
-  35% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1.35);
-    opacity: 0;
-  }
 }
 .sys-switcher.dragging .sys-card:not(.held) {
   opacity: 0.35;
 }
-.sys-switcher.enter .sys-card {
-  animation: sys-rise 0.45s var(--sys-ease) backwards;
-  animation-delay: calc(var(--n) * 60ms);
-}
-@keyframes sys-rise {
-  from {
-    opacity: 0;
-    transform: translateY(70px) scale(0.9);
-  }
-}
 
-/* Squelette : carte aux couleurs du skin, un reflet passe tant que l'aperçu
-   n'est pas là ; l'aperçu se pose ensuite en fondu. */
+/* Squelette : carte aux couleurs du skin, un reflet passe (composité GPU)
+   tant que l'aperçu n'est pas là ; l'aperçu se pose ensuite en fondu. */
 .sys-shot.ske::after {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(
     100deg,
-    transparent 30%,
-    rgba(255, 255, 255, 0.22) 50%,
-    transparent 70%
+    transparent 25%,
+    rgba(255, 255, 255, 0.2) 50%,
+    transparent 75%
   );
-  background-size: 250% 100%;
-  animation: sys-ske 1.3s ease-in-out infinite;
+  transform: translateX(-100%);
+  animation: sys-ske 1.2s ease-in-out infinite;
 }
 @keyframes sys-ske {
   from {
-    background-position: 120% 0;
+    transform: translateX(-100%);
   }
   to {
-    background-position: -20% 0;
+    transform: translateX(100%);
   }
 }
-.sys-shot.fresh > :not(.sys-touch) {
+.sys-shot.fresh > * {
   animation: sys-fresh 0.35s ease both;
 }
 @keyframes sys-fresh {
@@ -541,21 +751,8 @@ html[data-onboarding] #stage {
   z-index: 310;
   overflow: hidden;
   transform-origin: 0 0;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
-}
-
-/* Bloqueur pendant l'onboarding : aucune interaction tant que la carte n'est
-   pas ouverte (sinon on casse l'animation). */
-.sys-blocker {
-  position: fixed;
-  inset: 0;
-  z-index: 340;
-  display: none;
-  touch-action: none;
-}
-html[data-onboarding] .sys-blocker,
-html[data-intro] .sys-blocker {
-  display: block;
+  will-change: transform;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
 }
 
 /* Notification du concierge : verre sombre, en haut (à droite sur ordinateur) */
@@ -806,16 +1003,28 @@ html[data-intro] .sys-blocker {
   }
 }
 
+@media print {
+  .sys-bar,
+  .sys-nt,
+  .sys-switcher {
+    display: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sys-bar,
   .sys-bar::after,
+  .sys-tip,
+  .sys-fan,
+  .sys-fcard,
+  .sys-fcard > i,
   .sys-pill,
   .sys-lbl,
-  .sys-dots i,
   .sys-switcher,
   .sys-card,
   .sys-shot,
-  .sys-touch,
+  .sys-shot.ske::after,
+  .sys-shot.fresh > *,
   .sys-ntc,
   .sys-ntx {
     transition: none !important;

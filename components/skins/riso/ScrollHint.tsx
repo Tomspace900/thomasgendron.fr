@@ -24,7 +24,7 @@ export function ScrollHint({ label }: { label: string }) {
     <p
       aria-hidden
       className={cn(
-        "absolute bottom-[calc(env(safe-area-inset-bottom)+var(--system-bottom)+96px)] left-1/2 -translate-x-1/2 font-mono text-xs tracking-widest whitespace-nowrap uppercase transition-opacity duration-300",
+        "riso-scroll-hint absolute bottom-[calc(env(safe-area-inset-bottom)+var(--system-bottom)+112px)] left-1/2 -translate-x-1/2 font-mono text-xs tracking-widest whitespace-nowrap uppercase transition-opacity duration-300",
         gone && "opacity-0",
       )}
     >

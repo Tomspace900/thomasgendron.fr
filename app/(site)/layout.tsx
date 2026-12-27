@@ -53,16 +53,6 @@ export async function generateViewport(): Promise<Viewport> {
   };
 }
 
-/**
- * Tant que le visiteur n'a jamais choisi un autre skin (pas de cookie
- * « skin »), on arrive directement dans le multitâche. Le script inline
- * (qui seul connaît prefers-reduced-motion) pose `data-onboarding` sur `html`
- * AVANT la première image : le fond teinté du multitâche est là d'emblée,
- * sans flash de la page. Filet : sans couche système au bout de 4 s (JS
- * cassé), on rend la page.
- */
-const ONBOARDING_SCRIPT = `try{if(!/(?:^|;\\s*)skin=/.test(document.cookie)&&!matchMedia("(prefers-reduced-motion: reduce)").matches){var d=document.documentElement;d.setAttribute("data-onboarding","");setTimeout(function(){if(!window.__tgSys)d.removeAttribute("data-onboarding")},4000)}}catch(e){}`;
-
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
@@ -110,12 +100,7 @@ export default async function RootLayout({
       data-skin={skin}
       data-color-scheme={colorScheme}
       className={`${fontClassName} antialiased`}
-      // Le script d'onboarding pose `data-onboarding` avant l'hydratation
-      suppressHydrationWarning
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: ONBOARDING_SCRIPT }} />
-      </head>
       <body>
         <script
           type="application/ld+json"

@@ -73,7 +73,7 @@ export type ConciergeEvent = {
 
 /**
  * Les notes écrites d'avance, qui ne passent pas par le moteur de
- * déclenchement : la fin de l'onboarding, l'arrivée sur un style.
+ * déclenchement : l'invitation aux 4 styles, l'arrivée sur un style.
  */
 export type NoteId = "intro" | "skin";
 

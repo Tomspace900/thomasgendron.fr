@@ -1,7 +1,7 @@
 /**
  * Durée de vie des préférences lues côté serveur. La langue tient un an.
  * Le skin tient 30 jours, renouvelés à chaque visite (cf. `proxy.ts`) :
- * seul un mois sans visite le fait expirer, et l'onboarding revient.
+ * seul un mois sans visite le fait expirer, et l'invitation d'intro revient.
  */
 export const PREF_MAX_AGE = {
   locale: 31_536_000,

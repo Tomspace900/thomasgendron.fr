@@ -1,7 +1,7 @@
 import { skinMeta, tintOf, type Skin } from "@/components/skins/meta";
 import type { Locale } from "@/content/i18n";
 import { anchorAt, type Anchor } from "@/lib/system/anchor";
-import { tickOnce } from "@/lib/system/haptics";
+import { haptic } from "@/lib/system/haptics";
 import {
   liveView,
   loadPreview,
@@ -10,22 +10,22 @@ import {
 } from "@/lib/system/previews";
 import { freeze, isFrozen, stageEl, unfreeze } from "@/lib/system/stage";
 import { velocityTracker } from "@/lib/system/velocity";
-import { bindWheelGesture } from "@/lib/system/wheelGesture";
-import { IntroCursor } from "./introCursor";
+import { bindWheelGesture, onceLatch } from "@/lib/system/wheelGesture";
 
 /**
- * Le moteur du multitâche : pilule, cartes, zoom FLIP, glissement latéral,
- * onboarding. Manipulation directe du DOM, comme la maquette, pour que la
- * page suive le doigt image par image sans passer par un rendu React.
- * React garde la main sur la pilule elle-même (année, points, libellé) :
- * le moteur lui signale l'époque affichée et l'ouverture du multitâche.
+ * Le moteur du multitâche : pilule, cartes, zoom FLIP, glissement latéral.
+ * Manipulation directe du DOM, comme la maquette, pour que la page suive
+ * le doigt image par image sans passer par un rendu React.
+ * React garde la main sur la pilule elle-même (nom, année, pastilles,
+ * libellé) : le moteur lui signale l'époque affichée et l'ouverture du
+ * multitâche.
  *
  * Seuils (validés sur la maquette) :
  * - pilule vers le haut : la page suit, accroche à 60 px ;
  * - pilule sur le côté : accroche et validation à 22 % de la largeur ou
  *   selon la vitesse (0,45 px/ms), échelle jusqu'à 0,92, écart 16 px ;
  * - carte vers le bas : accroche à 80 px, ou 30 px et 0,5 px/ms ;
- * - un seul tic haptique par geste, au moment où il accroche.
+ * - retour haptique minimal réservé à l'ouverture et au changement d'époque.
  */
 export type CardStrings = {
   /** `{name}` et `{year}` remplacés à l'affichage */
@@ -52,8 +52,8 @@ export type EngineDeps = {
   onOpenChange: (open: boolean) => void;
   /** L'époque affichée par la pilule (devance le vrai skin pendant le cover) */
   onEraChange: (skin: Skin) => void;
-  /** Onboarding mené à son terme : la page est rendue au visiteur */
-  onIntroDone: () => void;
+  /** Première ouverture du multitâche ou geste latéral : le visiteur connaît la pilule */
+  onDiscover?: () => void;
 };
 
 const EASE = "cubic-bezier(.3,.7,.2,1)";
@@ -61,15 +61,11 @@ const FLY_MS = 400;
 const SIDE_MS = 340;
 const BACK_MS = 300;
 const GAP = 16;
-const SHADOW = "0 20px 60px rgba(0,0,0,.55)";
+const SHADOW = "0 14px 32px rgba(0,0,0,.42)";
 
 const PILL_UP_PX = 60;
 const CARD_DOWN_PX = 80;
 const SIDE_RATIO = 0.22;
-/** Chorégraphie d'onboarding pas finie après ce délai : on rend la main */
-const INTRO_WATCHDOG_MS = 7000;
-/** Rebond de la pilule en fin d'onboarding : 2 pulsations (cf. system.css) */
-const PULSE_MS = 2 * 900;
 
 const ICON: Record<Skin, string> = {
   word: "linear-gradient(135deg,#000080,#1084d0)",
@@ -104,7 +100,6 @@ type CardDrag = {
   ax: "" | "x" | "y";
   dy: number;
   vel: ReturnType<typeof velocityTracker>;
-  hook: ReturnType<typeof tickOnce>;
 };
 
 /** Pilule tenue : « n » = vers le bas, geste ignoré. */
@@ -113,7 +108,6 @@ type PillDrag = {
   y: number;
   ax: "" | "x" | "y" | "n";
   up: number;
-  hook: ReturnType<typeof tickOnce>;
 };
 
 /** Glissement latéral vers l'époque voisine. */
@@ -122,17 +116,19 @@ type SideDrag = {
   nb: Partial<Record<-1 | 1, HTMLElement>>;
   dx: number;
   vel: ReturnType<typeof velocityTracker>;
-  hook: ReturnType<typeof tickOnce>;
 };
 
 export class MultitaskEngine {
   private era: number;
   private focus: number;
   private open = false;
-  private mode: "nav" | "intro" | "busy" = "nav";
+  private mode: "nav" | "busy" = "nav";
   private anchor: Anchor = { i: 0, f: 0 };
   private views: (View | null)[] = [];
-  private destroyed = false;
+  /** Le visiteur a déjà changé de style (cookie ou interaction) : la pilule peut se replier au scroll */
+  private discovered: boolean;
+  private themeMeta: HTMLMetaElement | null = null;
+  private fontsWarmed = false;
 
   private g: Flight | null = null;
   private cd: CardDrag | null = null;
@@ -147,17 +143,21 @@ export class MultitaskEngine {
   private timers: number[] = [];
   /** Fins d'animation qui doivent aboutir (seul `destroy` les annule) */
   private settles: number[] = [];
-  private raf = 0;
   private dropT = 0;
+  private dropFinish: (() => void) | null = null;
+  private mountActiveFn: (() => void) | null = null;
+  private resizeT = 0;
+  private riffleT = 0;
+  private riffleDelayT = 0;
+  private riffleRaf = 0;
+  private scrollRaf = 0;
+  private railScrollRaf = 0;
   private lastY = 0;
   private upAcc = 0;
   private mini = false;
   private cleanups: (() => void)[] = [];
   private cardCleanups: (() => void)[] = [];
   private motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  private cursor: IntroCursor | null = null;
-  /** Fin de l'onboarding (rend la main) ; null hors onboarding */
-  private endIntro: (() => void) | null = null;
 
   constructor(
     private bar: HTMLButtonElement,
@@ -167,6 +167,10 @@ export class MultitaskEngine {
   ) {
     this.era = this.indexOf(deps.skin);
     this.focus = this.era;
+    this.discovered = /(?:^|;\s*)skin=/.test(document.cookie);
+    this.themeMeta = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    );
     this.bind();
     this.syncScroll();
     this.setTheme(this.era);
@@ -200,9 +204,7 @@ export class MultitaskEngine {
   }
 
   private anim(ms: number) {
-    return this.reduce
-      ? "none"
-      : `transform ${ms}ms ${EASE},border-radius ${ms}ms`;
+    return this.reduce ? "none" : `transform ${ms}ms ${EASE}`;
   }
 
   /** Nouvelles props (skin réellement changé, langue, libellés). */
@@ -229,10 +231,7 @@ export class MultitaskEngine {
   }
 
   private setTheme(i: number) {
-    const meta = document.querySelector<HTMLMetaElement>(
-      'meta[name="theme-color"]',
-    );
-    if (meta) meta.content = tintOf(skinMeta[i].name);
+    if (this.themeMeta) this.themeMeta.content = tintOf(skinMeta[i].name);
   }
 
   private later(fn: () => void, ms: number) {
@@ -247,14 +246,9 @@ export class MultitaskEngine {
     this.settles.push(id);
   }
 
-  private wait(ms: number) {
-    return new Promise<void>((r) => this.later(r, ms));
-  }
-
   private stop() {
     this.timers.forEach(clearTimeout);
     this.timers = [];
-    cancelAnimationFrame(this.raf);
     this.rail.style.scrollSnapType = "";
   }
 
@@ -287,18 +281,60 @@ export class MultitaskEngine {
     }
   }
 
-  /** Première interaction avec la pilule : on charge tout le monde. */
-  private prefetchAll() {
+  /** Précharge tous les aperçus (survol pilule, notif concierge, ouverture). */
+  prefetchAll() {
     skinMeta.forEach(({ name }, j) => {
       if (j !== this.era) void loadPreview(this.deps.locale, name);
     });
+    // Réchauffe Geist / Geist Mono hors chemin critique pour éviter tout
+    // décalage lors de l'ouverture des aperçus Vercel / .md.
+    if (!this.fontsWarmed && "fonts" in document) {
+      this.fontsWarmed = true;
+      try {
+        void document.fonts.load('400 16px "Geist"');
+        void document.fonts.load('400 14px "Geist Mono"');
+      } catch {
+        /* police non enregistrée ou navigateur sans Font Loading API */
+      }
+    }
+  }
+
+  private markDiscovered() {
+    if (this.discovered) return;
+    this.discovered = true;
+    this.deps.onDiscover?.();
   }
 
   // --------------------------------------------------------- pilule
 
   private barState() {
-    this.bar.classList.toggle("mini", this.open || this.mini);
+    this.bar.classList.toggle("mini", this.open || (this.mini && this.discovered));
     this.bar.classList.toggle("swon", this.open);
+  }
+
+  /** Micro-vague 1-2-3-4 sur les 4 bouts de cartes (retour de .mini, hover, clic). */
+  private riffleCards(delayMs = 0) {
+    if (this.reduce || this.open) return;
+    window.clearTimeout(this.riffleDelayT);
+    window.clearTimeout(this.riffleT);
+    window.cancelAnimationFrame(this.riffleRaf);
+    const run = () => {
+      if (this.open) return;
+      this.bar.classList.remove("riffle");
+      this.riffleRaf = window.requestAnimationFrame(() => {
+        this.riffleRaf = 0;
+        if (this.open) return;
+        this.bar.classList.add("riffle");
+        this.riffleT = window.setTimeout(() => {
+          this.bar.classList.remove("riffle");
+        }, 760);
+      });
+    };
+    if (delayMs > 0) {
+      this.riffleDelayT = window.setTimeout(run, delayMs);
+    } else {
+      run();
+    }
   }
 
   private progress() {
@@ -315,22 +351,31 @@ export class MultitaskEngine {
   }
 
   private onScroll = () => {
-    if (isFrozen() || this.open) return;
-    const y = window.scrollY;
-    const dy = y - this.lastY;
-    this.lastY = y;
-    if (y < 80) {
-      this.mini = false;
-      this.upAcc = 0;
-    } else if (dy > 0) {
-      this.mini = true;
-      this.upAcc = 0;
-    } else if (dy < 0) {
-      this.upAcc -= dy;
-      if (this.upAcc > 24) this.mini = false;
-    }
-    this.bar.style.setProperty("--p", String(this.progress()));
-    this.barState();
+    if (isFrozen() || this.open || this.scrollRaf) return;
+    this.scrollRaf = window.requestAnimationFrame(() => {
+      this.scrollRaf = 0;
+      if (isFrozen() || this.open) return;
+      const wasMini = this.mini && this.discovered;
+      const y = window.scrollY;
+      const dy = y - this.lastY;
+      this.lastY = y;
+      if (y < 80) {
+        this.mini = false;
+        this.upAcc = 0;
+      } else if (dy > 0) {
+        this.mini = true;
+        this.upAcc = 0;
+      } else if (dy < 0) {
+        this.upAcc -= dy;
+        if (this.upAcc > 24) this.mini = false;
+      }
+      this.bar.style.setProperty("--p", String(this.progress()));
+      this.barState();
+      // Retour du mode lecture (.mini -> dépliée) : petite vague rapide 1-2-3-4
+      if (wasMini && !this.mini) {
+        this.riffleCards(170);
+      }
+    });
   };
 
   // ------------------------------------------------------- multitâche
@@ -369,29 +414,22 @@ export class MultitaskEngine {
     });
   }
 
-  /** Défilement continu (sans aimantation) jusqu'à la carte i. */
-  private glide(i: number, ms: number) {
-    const c = this.card(i);
-    if (!c) return;
-    const from = this.rail.scrollLeft;
-    const to = this.scrollLeftFor(c);
-    const t0 = performance.now();
-    this.rail.style.scrollSnapType = "none";
-    const step = (now: number) => {
-      const k = Math.min(1, (now - t0) / ms);
-      const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      this.rail.scrollLeft = from + (to - from) * e;
-      if (k < 1) this.raf = requestAnimationFrame(step);
-      else this.rail.style.scrollSnapType = "";
-    };
-    this.raf = requestAnimationFrame(step);
-  }
-
   private clearCards() {
+    this.flushDrop();
+    this.mountActiveFn = null;
     this.cardCleanups.forEach((fn) => fn());
     this.cardCleanups = [];
     this.rail.replaceChildren();
     this.views = [];
+  }
+
+  /** Termine immédiatement un `dropBack` en cours pour ne jamais laisser de `.sys-flyer` orphelin. */
+  private flushDrop() {
+    window.clearTimeout(this.dropT);
+    this.dropT = 0;
+    const fn = this.dropFinish;
+    this.dropFinish = null;
+    fn?.();
   }
 
   /** Une carte : libellé (icône, nom, année) et cadre de l'aperçu. */
@@ -423,7 +461,7 @@ export class MultitaskEngine {
   }
 
   /** Construit les 4 cartes, chacune à la position de lecture. */
-  private build() {
+  private build(deferActive = false) {
     const W = this.W;
     const H = this.H;
     const fit = W >= 760;
@@ -437,8 +475,11 @@ export class MultitaskEngine {
     const k = cw / W;
     this.rail.style.paddingInline = fit ? "24px" : `${(W - cw) / 2}px`;
 
+    const shots: HTMLElement[] = [];
+
     skinMeta.forEach(({ name }, i) => {
       const { c, shot } = this.makeCard(name, i, cw, H * k);
+      shots[i] = shot;
       // Squelette (reflet qui passe) tant que l'aperçu n'est pas posé
       if (i !== this.era) shot.classList.add("ske");
       c.addEventListener("mouseenter", () => {
@@ -450,36 +491,53 @@ export class MultitaskEngine {
       const mount = (view: View | null) => {
         this.views[i] = view;
         if (!view) return;
-        // Aperçu arrivé après coup (onboarding) : il se pose en fondu
-        if (shot.classList.contains("ske") && this.mode === "intro") {
+        if (shot.classList.contains("ske")) {
           shot.classList.add("fresh");
         }
         shot.classList.remove("ske");
-        view.frame.style.transform = `scale(${k})`;
+        view.resetFrame(k);
         shot.append(view.frame);
         view.place(this.anchor, k);
       };
       if (i === this.era) {
-        mount(liveView(name, W, H));
+        this.views[i] = null;
+        if (!deferActive) mount(liveView(name, W, H));
       } else {
         this.views[i] = null;
         void loadPreview(this.deps.locale, name).then((t) => {
           // Toujours la même construction ? (le multitâche a pu se refermer)
           if (!t || !shot.isConnected) return;
-          mount(previewView(t, name, W, H));
+          mount(previewView(t, this.deps.locale, name, W, H));
         });
       }
     });
+
+    return {
+      mountActive: () => {
+        const shot = shots[this.era];
+        if (!shot || !shot.isConnected || this.views[this.era]) return;
+        const view = liveView(skinMeta[this.era].name, W, H);
+        this.views[this.era] = view;
+        if (!view) return;
+        view.resetFrame(k);
+        shot.append(view.frame);
+        view.place(this.anchor, k);
+      },
+    };
   }
 
-  openSwitcher(instant = false, mode: "nav" | "intro" = "nav") {
+  openSwitcher() {
     if (this.open || this.mode === "busy" || this.sd) return;
+    this.bar.classList.remove("riffle");
+    haptic("open");
+    this.markDiscovered();
     this.prefetchAll();
     this.stop();
-    this.mode = mode;
+    this.mode = "nav";
     this.swallowCard = false;
     const stage = this.freezeHere();
-    this.build();
+    const { mountActive } = this.build(true);
+    this.mountActiveFn = mountActive;
     this.sw.classList.add("on");
     this.center(this.era, false);
     this.setOpen(true);
@@ -487,19 +545,17 @@ export class MultitaskEngine {
     const shot = this.shotOf(this.era);
     if (!stage || !shot) return;
 
-    if (instant) {
+    shot.style.visibility = "hidden";
+    // La vraie page vole jusque dans sa carte : on ne clone `liveView`
+    // qu'à l'atterrissage pour garder la frame 0 instantanée.
+    this.flyStageTo(shot, () => {
+      if (this.g && this.g.shot === shot) return;
+      mountActive();
+      shot.style.visibility = "";
       stage.style.visibility = "hidden";
-    } else {
-      shot.style.visibility = "hidden";
-      // Annulé (stop) si l'on reprend la carte avant la fin du vol
-      this.flyStageTo(shot, () => {
-        if (this.g && this.g.shot === shot) return;
-        shot.style.visibility = "";
-        stage.style.visibility = "hidden";
-        stage.style.zIndex = "";
-        stage.style.boxShadow = "";
-      });
-    }
+      stage.style.zIndex = "";
+      stage.style.boxShadow = "";
+    });
     this.card(this.era)?.focus({ preventScroll: true });
   }
 
@@ -512,15 +568,16 @@ export class MultitaskEngine {
     stage.style.zIndex = "310";
     stage.style.boxShadow = SHADOW;
     stage.style.transformOrigin = "0 0";
-    stage.style.transition = this.anim(FLY_MS);
+    // Rayon figé pendant le vol : seul `transform` s'anime sur le compositeur GPU.
     stage.style.borderRadius = `${14 / s}px`;
-    stage.style.transform = `translate(${r.left}px,${r.top}px) scale(${s})`;
+    stage.style.transition = this.anim(FLY_MS);
+    stage.style.transform = `translate3d(${r.left}px,${r.top}px,0) scale(${s})`;
     this.later(done, this.ms(FLY_MS + 10));
   }
 
   /** La carte i, tenue en main : la vraie page ou l'aperçu, posé sur elle. */
   private grab(i: number): Flight | null {
-    window.clearTimeout(this.dropT);
+    this.flushDrop();
     const shot = this.shotOf(i);
     if (!shot) return null;
     const r = shot.getBoundingClientRect();
@@ -552,7 +609,7 @@ export class MultitaskEngine {
     }
     el.style.transition = "none";
     el.style.borderRadius = `${14 / s}px`;
-    el.style.transform = `translate(${r.left}px,${r.top}px) scale(${s})`;
+    el.style.transform = `translate3d(${r.left}px,${r.top}px,0) scale(${s})`;
     shot.style.visibility = "hidden";
     this.g = { el, i, isStage, shot, x: r.left, y: r.top, s, home };
     return this.g;
@@ -565,25 +622,26 @@ export class MultitaskEngine {
   private closeCards() {
     const hadFocus = this.sw.contains(document.activeElement);
     this.clearCards();
-    if (hadFocus && !this.endIntro) {
+    if (hadFocus) {
       this.bar.focus({ preventScroll: true });
     }
   }
 
   /** La carte tenue s'agrandit en plein écran ; le vrai skin suit derrière. */
-  private zoomIn(i: number, after?: () => void) {
+  private zoomIn(i: number) {
     const G = this.g;
     this.g = null;
     if (!G) return;
     this.mode = "busy";
+    if (!G.isStage) haptic("confirm");
+    const el = G.el;
+    // Fixe l'état de départ de `el` avant de salir `.sys-switcher` et React
+    void el.offsetWidth;
     this.sw.classList.remove("on", "dragging");
     this.setOpen(false);
     this.setTheme(i);
-    const el = G.el;
-    void el.offsetWidth;
     el.style.transition = this.anim(FLY_MS);
-    el.style.transform = "translate(0px,0px) scale(1)";
-    el.style.borderRadius = "0px";
+    el.style.transform = "translate3d(0,0,0) scale(1)";
 
     this.settle(() => {
       if (G.isStage) {
@@ -592,9 +650,9 @@ export class MultitaskEngine {
         this.closeCards();
         this.mode = "nav";
         this.syncScroll();
-        after?.();
         return;
       }
+      el.style.borderRadius = "0px";
       el.style.boxShadow = "none";
       el.style.transition = "none";
       el.style.transform = "none";
@@ -605,7 +663,6 @@ export class MultitaskEngine {
         onDone: (ok) => {
           this.closeCards();
           this.switchDone(ok);
-          after?.();
         },
       });
     }, this.ms(FLY_MS + 20));
@@ -631,8 +688,13 @@ export class MultitaskEngine {
     this.g = null;
     if (!G) return;
     G.el.style.transition = this.anim(BACK_MS);
-    G.el.style.transform = `translate(${G.x}px,${G.y}px) scale(${G.s})`;
-    this.dropT = window.setTimeout(() => {
+    G.el.style.transform = `translate3d(${G.x}px,${G.y}px,0) scale(${G.s})`;
+    const finish = () => {
+      this.dropFinish = null;
+      this.dropT = 0;
+      if (G.isStage && !this.views[G.i]) {
+        this.mountActiveFn?.();
+      }
       G.shot.style.visibility = "";
       if (G.isStage) {
         G.el.style.visibility = "hidden";
@@ -641,18 +703,20 @@ export class MultitaskEngine {
       } else if (G.home !== undefined) {
         G.el.classList.remove("sys-flyer");
         G.el.style.cssText = G.home;
-        G.shot.append(G.el);
+        if (G.shot.isConnected) G.shot.append(G.el);
+        else G.el.remove();
       } else {
         G.el.remove();
       }
-    }, this.ms(BACK_MS));
+    };
+    this.dropFinish = finish;
+    this.dropT = window.setTimeout(finish, this.ms(BACK_MS));
   }
 
-  private pick(i: number, after?: () => void) {
+  private pick(i: number) {
     if (!this.open) return;
     this.stop();
-    if (this.grab(i)) this.zoomIn(i, after);
-    else after?.();
+    if (this.grab(i)) this.zoomIn(i);
   }
 
   /** Retour à la page en cours (fond, pilule, Échap). */
@@ -668,7 +732,7 @@ export class MultitaskEngine {
     const d = dy > 0 ? dy : dy * 0.25;
     const p = Math.max(0, Math.min(1, dy / (this.H * 0.4)));
     const s = G.s + (1 - G.s) * 0.35 * p;
-    G.el.style.transform = `translate(${G.x + (this.W * (G.s - s)) / 2}px,${G.y + d}px) scale(${s})`;
+    G.el.style.transform = `translate3d(${G.x + (this.W * (G.s - s)) / 2}px,${G.y + d}px,0) scale(${s})`;
   }
 
   private cardGrabStart(i: number, c: HTMLElement) {
@@ -705,7 +769,6 @@ export class MultitaskEngine {
       ax: "",
       dy: 0,
       vel: velocityTracker(),
-      hook: tickOnce(),
     };
   };
 
@@ -733,7 +796,6 @@ export class MultitaskEngine {
     }
     cd.vel.push(dy);
     cd.dy = dy;
-    cd.hook(dy > CARD_DOWN_PX);
     this.cardFollow(dy);
   };
 
@@ -754,20 +816,20 @@ export class MultitaskEngine {
 
   /** Deux doigts vers le bas sur une carte : elle s'ouvre, comme au doigt. */
   private bindCardWheel(c: HTMLElement, i: number) {
-    let hook = tickOnce();
+    let latch = onceLatch();
     let lastDy = 0;
     return bindWheelGesture(c, {
       enabled: () => this.open && this.mode === "nav" && !this.cd && !this.g,
       accept: (axis, _dx, dy) => {
         if (axis !== "y" || dy <= 0) return false;
-        hook = tickOnce();
+        latch = onceLatch();
         lastDy = 0;
         return this.cardGrabStart(i, c);
       },
       move: (_dx, dy) => {
         lastDy = dy;
         this.cardFollow(dy);
-        return hook(dy > CARD_DOWN_PX);
+        return latch(dy > CARD_DOWN_PX);
       },
       end: (_dx, dy, v) => {
         this.cardRelease(c, i, Math.max(dy, lastDy), v.y);
@@ -793,18 +855,27 @@ export class MultitaskEngine {
   private onRailScroll = () => {
     // Multitâche refermé : la file revient à 0 quand on vide les cartes, ce
     // défilement-là ne doit pas déplacer le focus (ni la teinte du navigateur).
-    if (!this.open || this.rail.classList.contains("fit")) return;
-    const mid = this.rail.scrollLeft + this.rail.clientWidth / 2;
-    let best = 0;
-    let d = Infinity;
-    this.cards().forEach((c, j) => {
-      const x = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid);
-      if (x < d) {
-        d = x;
-        best = j;
+    if (!this.open || this.rail.classList.contains("fit") || this.railScrollRaf)
+      return;
+    this.railScrollRaf = window.requestAnimationFrame(() => {
+      this.railScrollRaf = 0;
+      if (!this.open || this.rail.classList.contains("fit")) return;
+      const mid = this.rail.scrollLeft + this.rail.clientWidth / 2;
+      let best = 0;
+      let d = Infinity;
+      const len = this.rail.children.length;
+      for (let j = 0; j < len; j++) {
+        const c = this.rail.children[j] as HTMLElement;
+        const x = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid);
+        if (x < d) {
+          d = x;
+          best = j;
+        }
+      }
+      if (best !== this.focus) {
+        this.setFocus(best);
       }
     });
-    if (best !== this.focus) this.setFocus(best);
   };
 
   // ------------------------------------- gestes : pilule et côté
@@ -819,8 +890,8 @@ export class MultitaskEngine {
     stage.style.transition = "none";
     stage.style.zIndex = "310";
     stage.style.transformOrigin = "0 0";
-    stage.style.borderRadius = `${26 * p}px`;
-    stage.style.transform = `translate(${(W * (1 - s)) / 2}px,${H * (1 - s) * 0.32}px) scale(${s})`;
+    stage.style.borderRadius = p > 0.02 ? "20px" : "0px";
+    stage.style.transform = `translate3d(${(W * (1 - s)) / 2}px,${H * (1 - s) * 0.32}px,0) scale(${s})`;
   }
 
   /**
@@ -832,8 +903,7 @@ export class MultitaskEngine {
     if (!stage) return;
     this.mode = "busy";
     stage.style.transition = this.anim(BACK_MS);
-    stage.style.transform = "translate(0px,0px) scale(1)";
-    stage.style.borderRadius = "0px";
+    stage.style.transform = "translate3d(0,0,0) scale(1)";
     this.settle(() => {
       unfreeze();
       this.mode = "nav";
@@ -841,8 +911,38 @@ export class MultitaskEngine {
     }, this.ms(BACK_MS + 20));
   }
 
+  /** Ne monte le voisin que dans le sens réellement glissé (divise le coût par 2). */
+  private ensureSideNeighbor(d: -1 | 1): HTMLElement | undefined {
+    const sd = this.sd;
+    if (!sd) return undefined;
+    if (sd.nb[d]) return sd.nb[d];
+    const j = this.era + d;
+    if (j < 0 || j >= skinMeta.length) return undefined;
+    const name = skinMeta[j].name;
+    const ready = loadPreview(this.deps.locale, name);
+    const el = document.createElement("div");
+    el.style.background = tintOf(name);
+    el.className = "sys-flyer";
+    el.style.width = `${this.W}px`;
+    el.style.height = `${this.H}px`;
+    el.style.transformOrigin = "50% 50%";
+    el.style.borderRadius = "18px";
+    document.body.append(el);
+    // L'aperçu est en général déjà en cache (préchargé au repos)
+    void ready.then((t) => {
+      if (!t || !el.isConnected) return;
+      const view = previewView(t, this.deps.locale, name, this.W, this.H);
+      view.resetFrame(1);
+      el.append(view.frame);
+      view.place(sd.a, 1);
+    });
+    sd.nb[d] = el;
+    return el;
+  }
+
   private sideStart(): boolean {
     if (this.open || this.sd || this.mode !== "nav") return false;
+    this.markDiscovered();
     const a = this.liveAnchor();
     this.anchor = a;
     const stage = freeze();
@@ -850,38 +950,15 @@ export class MultitaskEngine {
     stage.style.zIndex = "310";
     stage.style.transformOrigin = "50% 50%";
     stage.style.boxShadow = SHADOW;
-    const nb: SideDrag["nb"] = {};
-    for (const d of [-1, 1] as const) {
-      const j = this.era + d;
-      if (j < 0 || j >= skinMeta.length) continue;
-      const name = skinMeta[j].name;
-      const ready = loadPreview(this.deps.locale, name);
-      const el = document.createElement("div");
-      el.style.background = tintOf(name);
-      el.className = "sys-flyer";
-      el.style.width = `${this.W}px`;
-      el.style.height = `${this.H}px`;
-      el.style.transformOrigin = "50% 50%";
-      document.body.append(el);
-      // L'aperçu est en général déjà en cache (préchargé au repos)
-      void ready.then((t) => {
-        if (!t || !el.isConnected) return;
-        const view = previewView(t, name, this.W, this.H);
-        view.frame.style.transform = "none";
-        el.append(view.frame);
-        view.place(a, 1);
-      });
-      nb[d] = el;
-    }
-    this.sd = { a, nb, dx: 0, vel: velocityTracker(), hook: tickOnce() };
+    stage.style.borderRadius = "18px";
+    this.sd = { a, nb: {}, dx: 0, vel: velocityTracker() };
     this.sidePos(0);
     return true;
   }
 
   private sideSet(el: HTMLElement, x: number, s: number, anim = false) {
     el.style.transition = anim ? this.anim(SIDE_MS) : "none";
-    el.style.transform = `translateX(${x}px) scale(${s})`;
-    el.style.borderRadius = `${((1 - s) / 0.08) * (22 / s)}px`;
+    el.style.transform = `translate3d(${x}px,0,0) scale(${s})`;
   }
 
   private sidePos(dx: number) {
@@ -902,10 +979,10 @@ export class MultitaskEngine {
     const sd = this.sd;
     if (!sd) return false;
     sd.vel.push(dx);
-    const ok = !!sd.nb[dx < 0 ? 1 : -1];
+    const dir = (dx < 0 ? 1 : -1) as -1 | 1;
+    const ok = dx !== 0 && !!this.ensureSideNeighbor(dir);
     sd.dx = ok ? dx : dx * 0.25;
     const over = ok && Math.abs(dx) > this.W * SIDE_RATIO;
-    sd.hook(over);
     this.sidePos(sd.dx);
     return over;
   }
@@ -930,6 +1007,7 @@ export class MultitaskEngine {
     void stage.offsetWidth;
     this.mode = "busy";
     if (go && n) {
+      haptic("confirm");
       this.sideSet(stage, -d * (W + GAP), 1, true);
       this.sideSet(n, 0, 1, true);
       const other = S.nb[-d as -1 | 1];
@@ -967,14 +1045,13 @@ export class MultitaskEngine {
 
   private onBarPointerDown = (e: PointerEvent) => {
     this.barSkip = false;
-    this.prefetchAll();
     if (this.open || this.sd || this.mode !== "nav" || e.button > 0) return;
+    this.riffleCards();
     this.d0 = {
       x: e.clientX,
       y: e.clientY,
       ax: "",
       up: 0,
-      hook: tickOnce(),
     };
     try {
       this.bar.setPointerCapture(e.pointerId);
@@ -997,7 +1074,6 @@ export class MultitaskEngine {
     }
     if (d0.ax === "y") {
       d0.up = Math.max(0, up);
-      d0.hook(d0.up > PILL_UP_PX);
       this.stageFollowUp(d0.up);
     } else if (d0.ax === "x") {
       this.sideMove(dx);
@@ -1047,6 +1123,8 @@ export class MultitaskEngine {
     const j = this.era + d;
     if (j < 0 || j >= skinMeta.length) return;
     if (!this.sideStart() || !this.sd) return;
+    this.ensureSideNeighbor(d);
+    this.sidePos(0);
     this.sd.dx = -d * this.W * 0.5;
     this.sideEnd();
   }
@@ -1074,11 +1152,11 @@ export class MultitaskEngine {
   /** Pavé tactile sur la pilule : côté = époque voisine, haut = multitâche. */
   private bindBarWheel() {
     let ax: "x" | "y" | "" = "";
-    let hook = tickOnce();
+    let latch = onceLatch();
     return bindWheelGesture(this.bar, {
       enabled: () => !this.open && !this.sd && this.mode === "nav",
       accept: (axis, _dx, dy) => {
-        hook = tickOnce();
+        latch = onceLatch();
         if (axis === "y") {
           if (dy >= 0) return false; // doigts vers le bas : la page défile
           ax = "y";
@@ -1092,7 +1170,7 @@ export class MultitaskEngine {
         if (ax === "x") return this.sideMove(dx);
         const up = Math.max(0, -dy);
         this.stageFollowUp(up);
-        return hook(up > PILL_UP_PX);
+        return latch(up > PILL_UP_PX);
       },
       end: (_dx, dy) => {
         if (ax === "x") {
@@ -1105,132 +1183,6 @@ export class MultitaskEngine {
         ax = "";
       },
     });
-  }
-
-  // --------------------------------------------------- onboarding
-
-  /**
-   * Première visite : on arrive dans le multitâche, les cartes défilent
-   * d'un trait jusqu'à la dernière, reviennent, puis un « doigt » touche le
-   * skin en cours, qui s'ouvre. Aucune interaction possible pendant ce
-   * temps (bloqueur plein écran, clavier avalé). Un minuteur de secours
-   * rend la main si la chorégraphie n'aboutit pas.
-   */
-  async onboard() {
-    const html = document.documentElement;
-    const blockKeys = (e: KeyboardEvent) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    };
-    let watchdog = 0;
-    this.endIntro = () => {
-      this.endIntro = null;
-      window.clearTimeout(watchdog);
-      window.removeEventListener("keydown", blockKeys, true);
-      // Rien à mémoriser : l'onboarding revient tant que le visiteur n'a
-      // jamais choisi un autre skin (pas de cookie « skin »).
-      delete html.dataset.intro;
-    };
-    window.addEventListener("keydown", blockKeys, true);
-    html.dataset.intro = "";
-    delete html.dataset.onboarding;
-    window.scrollTo({ top: 0, behavior: "instant" });
-    // Les cartes montent tout de suite, en squelettes aux couleurs de leur
-    // skin ; les aperçus s'y posent en fondu dès qu'ils arrivent. « enter »
-    // AVANT de les construire : sinon elles naissent visibles (le focus
-    // calcule leur style) et on voit un clignement.
-    this.sw.classList.add("enter");
-    this.openSwitcher(true, "intro");
-    this.later(() => this.sw.classList.remove("enter"), 800);
-
-    const others = skinMeta
-      .map(({ name }) => name)
-      .filter((_, j) => j !== this.era);
-    // La chorégraphie attend que les cartes aient fini de monter et que les
-    // aperçus soient là (1,5 s au plus : au-delà, on joue avec les squelettes).
-    await Promise.all([
-      Promise.race([
-        Promise.all(others.map((n) => loadPreview(this.deps.locale, n))),
-        new Promise((r) => setTimeout(r, 1500)),
-      ]),
-      new Promise((r) => setTimeout(r, 650)),
-    ]);
-    // Laisse les aperçus se monter dans leurs cartes
-    await new Promise((r) => requestAnimationFrame(() => r(null)));
-    if (this.destroyed || !this.endIntro) return;
-
-    // Secours : si la chorégraphie n'aboutit pas, le multitâche reste
-    // ouvert mais utilisable. Onglet masqué : on patiente encore.
-    const rescue = () => {
-      if (document.hidden) {
-        watchdog = window.setTimeout(rescue, INTRO_WATCHDOG_MS);
-        return;
-      }
-      if (this.mode === "intro") this.mode = "nav";
-      this.endIntro?.();
-    };
-    watchdog = window.setTimeout(rescue, INTRO_WATCHDOG_MS);
-
-    const DEF = this.era;
-    const T = 450;
-    const tapCard = (ripple = true) => {
-      const c = this.card(DEF);
-      const shot = this.shotOf(DEF);
-      if (c && shot) {
-        if (ripple) {
-          const t = document.createElement("span");
-          t.className = "sys-touch";
-          shot.append(t);
-        }
-        c.classList.add("tap");
-      }
-      this.later(() => {
-        c?.classList.remove("tap");
-        this.mode = "nav";
-        this.pick(DEF, () => this.finishIntro());
-      }, 260);
-    };
-
-    if (!this.rail.classList.contains("fit")) {
-      // Mobile : on part du skin en cours (sa page est déjà là), on glisse
-      // vers le futur jusqu'à la dernière carte, puis on revient et on tape.
-      this.later(() => this.glide(skinMeta.length - 1, 1200), T);
-      this.later(() => {
-        this.glide(DEF, 800);
-        this.setFocus(DEF);
-      }, T + 1400);
-      this.later(tapCard, T + 2350);
-    } else {
-      // Ordinateur : la grille montre déjà les 4 cartes. Une flèche de souris
-      // se pose sur une carte au hasard, en survole une autre (vrai survol :
-      // teinte du fond, anneau, carte soulevée), finit sur le skin en cours
-      // et clique.
-      this.cursor = new IntroCursor({
-        rectOf: (i) => this.shotOf(i)?.getBoundingClientRect() ?? null,
-        hover: (i) => {
-          this.cards().forEach((c, j) => c.classList.toggle("hov", j === i));
-          if (i !== null) this.setFocus(i);
-        },
-        wait: (ms) => this.wait(ms),
-      });
-      void this.cursor.play(DEF, skinMeta.length, () => tapCard(false));
-    }
-  }
-
-  /**
-   * La carte s'est refermée sur la page : la pilule rebondit deux fois
-   * (l'anneau blanc s'étend et s'efface) pendant que le concierge explique,
-   * pour relier ce qu'on vient de voir au bouton qui le refait. Rien de tout
-   * ça si l'onboarding a été coupé (secours, démontage).
-   */
-  private finishIntro() {
-    if (this.destroyed || !this.endIntro) return;
-    this.endIntro();
-    if (!this.reduce) {
-      this.bar.classList.add("pulse");
-      this.settle(() => this.bar.classList.remove("pulse"), PULSE_MS + 50);
-    }
-    this.deps.onIntroDone();
   }
 
   // ------------------------------------------------------ branchements
@@ -1256,9 +1208,13 @@ export class MultitaskEngine {
     this.on(this.bar, "lostpointercapture", this.onBarPointerEnd);
     this.on(this.bar, "click", this.onBarClick);
     this.on(this.bar, "keydown", this.onBarKeyDown);
-    this.on(this.bar, "pointerenter", () => {
+    this.on(this.bar, "pointerenter", (e: PointerEvent) => {
+      const wasMini = this.bar.classList.contains("mini");
       this.prefetchAll();
       document.documentElement.dataset.pillHover = "";
+      if (e.pointerType === "mouse" && !this.open) {
+        this.riffleCards(wasMini ? 170 : 0);
+      }
     });
     this.on(this.bar, "pointerleave", () => {
       delete document.documentElement.dataset.pillHover;
@@ -1273,23 +1229,30 @@ export class MultitaskEngine {
     this.on(this.sw, "click", this.onSwitcherClick);
     this.on(document, "keydown", this.onDocKeyDown);
     this.on(window, "resize", () => {
-      if (this.open && !this.g && this.mode === "nav") {
-        this.build();
-        this.center(this.focus, false);
-      }
+      if (!this.open || this.g || this.mode !== "nav") return;
+      window.clearTimeout(this.resizeT);
+      this.resizeT = window.setTimeout(() => {
+        if (this.open && !this.g && this.mode === "nav") {
+          this.build();
+          this.center(this.focus, false);
+        }
+      }, 150);
     });
     this.cleanups.push(this.bindBarWheel());
   }
 
   destroy() {
-    this.destroyed = true;
     this.stop();
+    this.flushDrop();
     this.settles.forEach(clearTimeout);
     this.settles = [];
-    window.clearTimeout(this.dropT);
-    this.cursor?.destroy();
-    this.cursor = null;
-    this.endIntro?.();
+    window.clearTimeout(this.resizeT);
+    window.clearTimeout(this.riffleT);
+    window.clearTimeout(this.riffleDelayT);
+    cancelAnimationFrame(this.riffleRaf);
+    cancelAnimationFrame(this.scrollRaf);
+    cancelAnimationFrame(this.railScrollRaf);
+    delete document.documentElement.dataset.pillHover;
     this.cleanups.forEach((fn) => fn());
     this.cleanups = [];
     this.clearCards();

@@ -1,4 +1,10 @@
-import { SECTION_IDS, scrollTopFor, type Anchor } from "./anchor";
+import {
+  SECTION_IDS,
+  measureSections,
+  scrollTopFromMeasured,
+  type Anchor,
+  type MeasuredSection,
+} from "./anchor";
 import type { Skin } from "@/components/skins/meta";
 import type { Locale } from "@/content/i18n";
 import { STAGE_ID } from "./stage";
@@ -12,6 +18,13 @@ import { STAGE_ID } from "./stage";
  * `data-skin`), les polices aussi (variables sur `html`).
  */
 const cache = new Map<string, Promise<HTMLElement | null>>();
+/**
+ * Vues déjà construites par (locale, skin, largeur, hauteur) : évite de
+ * re-cloner 3 arbres DOM complets et de re-mesurer leurs sections à chaque
+ * ouverture du multitâche ou glissement latéral.
+ */
+const viewCache = new Map<string, View>();
+let viewCacheDims = "";
 
 const key = (locale: Locale, skin: Skin) => `${locale}:${skin}`;
 
@@ -30,11 +43,20 @@ function sanitize(root: HTMLElement) {
   root
     .querySelectorAll("[autofocus]")
     .forEach((n) => n.removeAttribute("autofocus"));
-  // Médias : rien ne doit se lancer dans un aperçu
+  // Médias : rien ne doit se lancer dans un aperçu ; images décodées en asynchrone
   root.querySelectorAll("video, audio").forEach((m) => {
     m.removeAttribute("autoplay");
   });
+  root.querySelectorAll<HTMLImageElement>("img").forEach((img) => {
+    img.decoding = "async";
+    if (img.getAttribute("loading") === "lazy") {
+      img.removeAttribute("loading");
+    }
+  });
 }
+
+/** Retire les balises `<script>` avant `DOMParser` (payloads RSC Next.js). */
+const SCRIPT_RE = /<script\b[^>]*>[\s\S]*?<\/script>/gi;
 
 export function loadPreview(
   locale: Locale,
@@ -47,7 +69,10 @@ export function loadPreview(
     .then((r) => (r.ok ? r.text() : null))
     .then((html) => {
       if (!html) return null;
-      const doc = new DOMParser().parseFromString(html, "text/html");
+      const doc = new DOMParser().parseFromString(
+        html.replace(SCRIPT_RE, ""),
+        "text/html",
+      );
       const root = doc.querySelector<HTMLElement>("[data-preview-root]");
       if (!root) return null;
       sanitize(root);
@@ -73,6 +98,8 @@ export type View = {
   content: HTMLElement;
   /** Replace le contenu à l'ancre `a` (mesures à l'échelle `scale`) */
   place: (a: Anchor, scale?: number) => void;
+  /** Remet le style de base du cadre (après un vol plein écran). */
+  resetFrame: (scale: number) => void;
 };
 
 function buildView(
@@ -86,7 +113,8 @@ function buildView(
   frame.dataset.preview = "";
   frame.setAttribute("aria-hidden", "true");
   frame.inert = true;
-  frame.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${h}px;overflow:hidden;transform-origin:0 0;transform:translate3d(0,0,0)`;
+  const baseCss = `position:absolute;left:0;top:0;width:${w}px;height:${h}px;overflow:hidden;transform-origin:0 0;`;
+  frame.style.cssText = `${baseCss}transform:translate3d(0,0,0)`;
   const content = document.createElement("div");
   content.className = "preview-content";
   for (const node of nodes) {
@@ -94,27 +122,65 @@ function buildView(
     else frame.append(node);
   }
   frame.prepend(content);
+
+  let measured: MeasuredSection[] | null = null;
+  let maxScroll = 0;
+
   return {
     frame,
     content,
+    resetFrame(scale) {
+      frame.classList.remove("sys-flyer");
+      frame.style.cssText = `${baseCss}transform:scale(${scale})`;
+    },
     place(a, scale = 1) {
-      content.style.transform = "";
-      const y = scrollTopFor(content, a, scale);
-      const max = Math.max(0, content.scrollHeight - h);
-      content.style.transform = `translateY(${-Math.min(y, max)}px)`;
+      let secs = measured;
+      let max = maxScroll;
+      if (!secs) {
+        content.style.transform = "";
+        // Échelle réelle (ex. flyer voisin déjà mis à l'échelle pendant un
+        // glissement latéral) pour ne jamais fausser les mesures en cache.
+        const actualScale =
+          frame.getBoundingClientRect().width / Math.max(1, w) || scale;
+        secs = measureSections(content, actualScale);
+        max = Math.max(0, content.scrollHeight - h);
+        // Ne figer le cache qu'une fois les polices chargées (Geist/Geist Mono).
+        if (!("fonts" in document) || document.fonts.status === "loaded") {
+          measured = secs;
+          maxScroll = max;
+        }
+      }
+      const y = scrollTopFromMeasured(secs, a);
+      content.style.transform = `translate3d(0,${-Math.min(y, max)}px,0)`;
     },
   };
 }
 
-/** Vue d'un skin non actif, depuis l'aperçu chargé (cloné). */
+/**
+ * Vue d'un skin non actif, réutilisée en cache tant que la taille d'écran
+ * ne change pas (évite le re-clonage DOM sur chaque ouverture/swipe).
+ */
 export function previewView(
   template: HTMLElement,
+  locale: Locale,
   skin: Skin,
   w: number,
   h: number,
 ): View {
+  const dims = `${w}x${h}`;
+  if (dims !== viewCacheDims) {
+    viewCache.clear();
+    viewCacheDims = dims;
+  }
+  const k = key(locale, skin);
+  const cached = viewCache.get(k);
+  if (cached && !cached.frame.isConnected) {
+    return cached;
+  }
   const copy = template.cloneNode(true) as HTMLElement;
-  return buildView(skin, [...copy.children] as HTMLElement[], w, h);
+  const view = buildView(skin, [...copy.children] as HTMLElement[], w, h);
+  if (!cached) viewCache.set(k, view);
+  return view;
 }
 
 /**

@@ -23,6 +23,8 @@ export const fr = {
   },
   system: {
     pillLabel: "Version {name}, {year}. Voir les 4 versions du site",
+    pillTip: "Changer de style",
+    pillCue: "Changer de style ↓",
     backToPage: "Revenir à la page",
     switcherLabel: "Les 4 versions du site",
     openCard: "Ouvrir la version {name}, {year}",
@@ -79,8 +81,8 @@ export const fr = {
     number: "01",
     title: "En bref",
     body: [
-      "Je suis ingénieur full-stack chez Canal+ en semaine, et le reste du temps j'aime me prendre la tête pour donner vie à des idées de toutes sortes, qui vont rarement au bout c'est vrai, mais où j'apprends énormément.",
-      "J'ai donc un tiroir bien rempli de projets jamais finis. Malgré tout, avec l'aide d'un bon nombre d'expressos sans sucre, quelques-uns ont fini par trouver de vrais utilisateurs, et non, ce n'est pas uniquement ma mère pour me faire plaisir !",
+      "Je suis ingénieur full-stack chez Canal+ en semaine, et le reste du temps j'aime me creuser la tête pour donner vie à des idées de toutes sortes, plein de challenges où j'apprends énormément.",
+      "J'ai donc un tiroir bien rempli de projets en pleine ébullition. Avec l'aide d'un bon nombre d'expressos sans sucre, quelques-uns ont fini par trouver de vrais utilisateurs, et non, ce n'est pas uniquement ma mère pour me faire plaisir !",
       "À côté de ça, il me reste encore un peu de temps pour mes premières amours : hésiter entre le documentaire ARTE sur l'épopée Cassini-Huygens et celui sur la migration des gnous au Serengeti, cuisiner un butter chicken, ou réserver un billet vers n'importe où sur ce globe où je ne suis pas encore allé.",
     ],
   },
@@ -173,8 +175,11 @@ export const fr = {
     mute: "Ne plus me déranger",
     why: "Comment je sais ça",
     offline: "réplique écrite d'avance (pas de clé API)",
-    introNote:
-      "Vous voilà en {year}, version {name}. Les autres époques sont dans la pilule, en bas.",
+    introNotes: [
+      "Ce site a plusieurs visages… On remonte dans le temps ?",
+      "Toujours en {year}. La version 1997 mérite au moins un coup d'œil.",
+      "Même contenu, autre époque : {othersOr}, au choix.",
+    ],
     skinNotes: {
       word: "Même contenu, version 1997. Il ne manque que le trombone, et je vous l'épargne.",
       riso: "Même contenu, autre costume : de l'encre partout. C'est tout le principe.",

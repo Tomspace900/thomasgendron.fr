@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   motion,
@@ -19,6 +19,7 @@ type Splat = { id: number; x: number; y: number };
 export function InkCursor() {
   const [enabled, setEnabled] = useState(false);
   const [hovering, setHovering] = useState(false);
+  const hoveringRef = useRef(false);
   const [splats, setSplats] = useState<Splat[]>([]);
   const reduceMotion = useReducedMotion();
 
@@ -39,17 +40,21 @@ export function InkCursor() {
     if (!enabled || reduceMotion) return;
 
     const onMove = (e: PointerEvent) => {
+      if (document.documentElement.hasAttribute("data-frozen")) return;
       mx.set(e.clientX);
       my.set(e.clientY);
-      setHovering(
-        Boolean(
-          (e.target as Element | null)?.closest?.(
-            "a, button, [data-cursor=hover]",
-          ),
+      const next = Boolean(
+        (e.target as Element | null)?.closest?.(
+          "a, button, [data-cursor=hover]",
         ),
       );
+      if (next !== hoveringRef.current) {
+        hoveringRef.current = next;
+        setHovering(next);
+      }
     };
     const onDown = (e: PointerEvent) => {
+      if (document.documentElement.hasAttribute("data-frozen")) return;
       const splat = { id: Date.now(), x: e.clientX, y: e.clientY };
       setSplats((s) => [...s.slice(-4), splat]);
       setTimeout(

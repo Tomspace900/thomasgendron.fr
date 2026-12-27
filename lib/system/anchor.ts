@@ -39,11 +39,45 @@ function sectionsIn(root: ParentNode): { i: number; el: HTMLElement }[] {
 }
 
 /** Position verticale d'un élément dans `root`, à l'échelle 1. */
-function topIn(el: HTMLElement, root: HTMLElement, scale = 1): number {
-  return (
-    (el.getBoundingClientRect().top - root.getBoundingClientRect().top) /
-    scale
-  );
+function topIn(
+  el: HTMLElement,
+  rootTop: number,
+  scale = 1,
+): number {
+  return (el.getBoundingClientRect().top - rootTop) / scale;
+}
+
+/**
+ * Mesure toutes les sections d'une racine en une seule passe (un seul
+ * `getBoundingClientRect` sur la racine), réutilisable tant que la taille
+ * ne change pas.
+ */
+export type MeasuredSection = { i: number; top: number; height: number };
+
+export function measureSections(
+  origin: HTMLElement,
+  scale = 1,
+): MeasuredSection[] {
+  const secs = sectionsIn(origin);
+  if (secs.length === 0) return [];
+  const rootTop = origin.getBoundingClientRect().top;
+  return secs.map((s) => ({
+    i: s.i,
+    top: topIn(s.el, rootTop, scale),
+    height: Math.max(1, s.el.offsetHeight),
+  }));
+}
+
+/** Calcule le défilement pour une ancre à partir de sections déjà mesurées. */
+export function scrollTopFromMeasured(
+  secs: readonly MeasuredSection[],
+  a: Anchor,
+): number {
+  if (secs.length === 0) return 0;
+  let pick = secs[0];
+  for (const s of secs) if (s.i <= a.i) pick = s;
+  const f = pick.i === a.i ? a.f : 1;
+  return Math.max(0, pick.top + f * pick.height - READ_LINE);
 }
 
 /**
@@ -56,31 +90,20 @@ export function anchorAt(
   scrollTop: number,
   scale = 1,
 ): Anchor {
-  const secs = sectionsIn(origin);
+  const secs = measureSections(origin, scale);
   if (secs.length === 0) return { i: 0, f: 0 };
   const line = scrollTop + READ_LINE;
   let k = 0;
-  const tops = secs.map((s) => topIn(s.el, origin, scale));
-  tops.forEach((t, j) => {
-    if (t <= line) k = j;
-  });
-  const h = Math.max(1, secs[k].el.offsetHeight);
+  for (let j = 0; j < secs.length; j++) {
+    if (secs[j].top <= line) k = j;
+  }
   return {
     i: secs[k].i,
-    f: Math.max(0, Math.min(1, (line - tops[k]) / h)),
+    f: Math.max(0, Math.min(1, (line - secs[k].top) / secs[k].height)),
   };
 }
 
 /** Le défilement qui remet l'ancre `a` sous la ligne de lecture. */
 export function scrollTopFor(origin: HTMLElement, a: Anchor, scale = 1): number {
-  const secs = sectionsIn(origin);
-  if (secs.length === 0) return 0;
-  // Section absente dans ce skin : la plus proche qui précède
-  let pick = secs[0];
-  for (const s of secs) if (s.i <= a.i) pick = s;
-  const f = pick.i === a.i ? a.f : 1;
-  return Math.max(
-    0,
-    topIn(pick.el, origin, scale) + f * pick.el.offsetHeight - READ_LINE,
-  );
+  return scrollTopFromMeasured(measureSections(origin, scale), a);
 }

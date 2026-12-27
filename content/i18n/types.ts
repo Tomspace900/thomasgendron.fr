@@ -22,6 +22,10 @@ export type Dictionary = {
   system: {
     /** `{name}` et `{year}` remplacés à l'affichage */
     pillLabel: string;
+    /** Infobulle au survol de la pilule sur ordinateur */
+    pillTip: string;
+    /** Indice affiché au-dessus de la pilule pendant la notif d'intro */
+    pillCue: string;
     backToPage: string;
     switcherLabel: string;
     openCard: string;
@@ -111,8 +115,8 @@ export type Dictionary = {
     mute: string;
     why: string;
     offline: string;
-    /** Fin de l'onboarding : `{name}` et `{year}` du style d'arrivée */
-    introNote: string;
+    /** Invitations à découvrir les 4 styles (1ère arrivée puis rappels) : `{name}`, `{year}`, `{othersOr}` */
+    introNotes: readonly string[];
     /** Arrivée sur un style (une fois par style et par visite) */
     skinNotes: Record<Skin, string>;
   };

@@ -428,9 +428,6 @@ export function ConciergeProvider({
       // Onglet en arrière-plan : personne ne regarde. On ne brûle pas une
       // réplique dans le vide - elle attendra le retour du visiteur.
       if (document.hidden) return;
-      // Onboarding en cours : il se conclut par sa propre note.
-      const html = document.documentElement.dataset;
-      if (html.onboarding !== undefined || html.intro !== undefined) return;
 
       state.snapshot = { ...snapshot() };
       if (Date.now() - lastActivity.current > IDLE_AFTER_MS) {
@@ -532,6 +529,8 @@ export function ConciergeProvider({
     [locale],
   );
 
+  const dismiss = useCallback(() => setMessage(null), []);
+
   const mute = useCallback(() => {
     engine.current.muted = true;
     setMessage(null);
@@ -547,7 +546,7 @@ export function ConciergeProvider({
     <ConciergeContext.Provider
       value={{
         message: activeMessage,
-        dismiss: () => setMessage(null),
+        dismiss,
         hold: setHeld,
         announce,
         muted,

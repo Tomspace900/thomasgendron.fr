@@ -19,6 +19,19 @@
  */
 export type WheelAxis = "x" | "y";
 
+/**
+ * Verrou à déclenchement unique pour terminer un geste pavé tactile dès
+ * que son seuil est franchi (renvoie `true` une seule fois).
+ */
+export function onceLatch(): (reached: boolean) => boolean {
+  let done = false;
+  return (reached) => {
+    if (done || !reached) return false;
+    done = true;
+    return true;
+  };
+}
+
 export type WheelGestureHandlers = {
   /** Le geste peut-il démarrer ? (cible visible, pas de transition…) */
   enabled?: () => boolean;

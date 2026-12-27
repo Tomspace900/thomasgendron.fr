@@ -5,13 +5,15 @@ import type { Dictionary } from "@/content/i18n";
 import type { Skin } from "@/components/skins/meta";
 import type { ConciergeMessage } from "@/lib/concierge/types";
 import { useConcierge } from "@/lib/concierge/ConciergeContext";
-import { tick, tickOnce } from "@/lib/system/haptics";
+import { haptic } from "@/lib/system/haptics";
 import { velocityTracker } from "@/lib/system/velocity";
-import { bindWheelGesture } from "@/lib/system/wheelGesture";
+import { bindWheelGesture, onceLatch } from "@/lib/system/wheelGesture";
 import { ConciergeIcon } from "./ConciergeIcon";
 
 /** Fermeture automatique, si la notification n'est ni dépliée ni survolée */
 const AUTO_CLOSE_MS = 7000;
+/** L'invitation d'intro laisse un peu plus de temps pour cliquer */
+const INTRO_AUTO_CLOSE_MS = 10000;
 /** Durée de la sortie (glissement vers le haut) */
 const HIDE_MS = 450;
 /** Délai avant l'arrivée (et après la fermeture du multitâche) */
@@ -23,7 +25,7 @@ const EXPAND_PX = 36;
 /** La carte suit le doigt : librement vers le haut, freinée vers le bas. */
 const pull = (dy: number) => `translateY(${dy < 0 ? dy : dy * 0.3}px)`;
 
-/** Le geste accroche (et vibre) : assez haut pour fermer, ou pour déplier. */
+/** Le geste franchit le seuil : assez haut pour fermer, ou pour déplier. */
 const hooks = (dy: number, expanded: boolean) =>
   dy < -CLOSE_PX || (dy > EXPAND_PX && !expanded);
 
@@ -33,7 +35,6 @@ type Drag = {
   dy: number;
   moved: boolean;
   vel: ReturnType<typeof velocityTracker>;
-  hook: ReturnType<typeof tickOnce>;
 };
 
 /**
@@ -47,17 +48,22 @@ export function ConciergeNotification({
   dict,
   skin,
   suspended,
+  onIntroVisibleChange,
 }: {
   dict: Dictionary;
   skin: Skin;
   /** Multitâche ouvert : la réplique attend sa fermeture */
   suspended: boolean;
+  /** Signale quand la notif d'intro est visible à l'écran (pour synchroniser la pilule) */
+  onIntroVisibleChange?: (visible: boolean) => void;
 }) {
   const { message, dismiss, hold, mute } = useConcierge();
   const [shown, setShown] = useState<ConciergeMessage | null>(null);
   const [on, setOn] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
+  const onRef = useRef(false);
+  const suspendedRef = useRef(false);
   const expandedRef = useRef(false);
   const hoverRef = useRef(false);
   const dragRef = useRef<Drag | null>(null);
@@ -65,6 +71,14 @@ export function ConciergeNotification({
   const shownIdRef = useRef<string | null>(null);
   const messageRef = useRef(message);
   const hideTimer = useRef(0);
+
+  useEffect(() => {
+    onRef.current = on;
+  }, [on]);
+
+  useEffect(() => {
+    suspendedRef.current = suspended;
+  }, [suspended]);
 
   useEffect(() => {
     expandedRef.current = expanded;
@@ -121,41 +135,57 @@ export function ConciergeNotification({
     [hide, arm],
   );
 
-  // Fermeture automatique : 7 s après le dernier geste, sauf si la
-  // notification est dépliée, survolée ou tenue.
+  // Fermeture automatique : 7 s après le dernier geste (10 s pour l'intro),
+  // sauf si la notification est dépliée, survolée ou tenue.
   useEffect(() => {
     if (!on) return;
+    const ttl =
+      shown?.trigger === "intro" ? INTRO_AUTO_CLOSE_MS : AUTO_CLOSE_MS;
     const id = window.setInterval(() => {
       if (expandedRef.current || hoverRef.current || dragRef.current) {
         armedAtRef.current = Date.now();
-      } else if (Date.now() - armedAtRef.current > AUTO_CLOSE_MS) {
+      } else if (Date.now() - armedAtRef.current > ttl) {
         hide();
       }
     }, 250);
     return () => window.clearInterval(id);
-  }, [on, hide]);
+  }, [on, shown?.trigger, hide]);
 
   // Une réplique arrive : la présentation la retient (sa durée de vie est
-  // gérée ici), et l'affiche dès que le multitâche est fermé.
+  // gérée ici), et l'affiche dès que le multitâche est fermé. Si elle est
+  // congédiée de l'extérieur (ex. découverte de la pilule ou changement de
+  // langue), on ferme proprement la carte en cours.
   useEffect(() => {
-    if (!message) return;
+    if (!message) {
+      if (shownIdRef.current) hide();
+      else hold(false);
+      return;
+    }
     hold(true);
     if (suspended || message.id === shownIdRef.current) return;
+    let raf1 = 0;
+    let raf2 = 0;
     const id = window.setTimeout(() => {
       shownIdRef.current = message.id;
       setShown(message);
       setExpanded(false);
       // Deux images : la carte se monte hors écran, puis descend.
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
+      raf1 = requestAnimationFrame(() => {
+        raf1 = 0;
+        raf2 = requestAnimationFrame(() => {
+          raf2 = 0;
           setOn(true);
-          tick(6);
+          haptic("notify");
           arm();
-        }),
-      );
+        });
+      });
     }, SHOW_DELAY_MS);
-    return () => window.clearTimeout(id);
-  }, [message, suspended, hold, arm]);
+    return () => {
+      window.clearTimeout(id);
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [message, suspended, hold, arm, hide]);
 
   // Échap ferme
   useEffect(() => {
@@ -167,27 +197,28 @@ export function ConciergeNotification({
     return () => document.removeEventListener("keydown", onKey);
   }, [on, suspended, hide]);
 
-  // Deux doigts : vers le haut ferme, vers le bas déplie
+  // Deux doigts : vers le haut ferme, vers le bas déplie (branché une seule
+  // fois sur la carte, sans démonter/remonter à chaque ouverture du multitâche).
   useEffect(() => {
     const card = cardRef.current;
     if (!card) return;
-    let hook = tickOnce();
+    let latch = onceLatch();
     return bindWheelGesture(card, {
-      enabled: () => on && !suspended,
+      enabled: () => onRef.current && !suspendedRef.current,
       accept: (axis) => {
         if (axis !== "y") return false;
-        hook = tickOnce();
+        latch = onceLatch();
         card.style.transition = "none";
         return true;
       },
       move: (_dx, dy) => {
         card.style.transform = pull(dy);
-        // Accroché : le geste se termine aussitôt (pas de second tic)
-        return hook(hooks(dy, expandedRef.current));
+        // Seuil franchi : le geste se termine aussitôt
+        return latch(hooks(dy, expandedRef.current));
       },
       end: (_dx, dy) => release(card, dy),
     });
-  }, [on, suspended, release]);
+  }, [shown, release]);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as Element).closest("button") || e.button > 0) return;
@@ -197,7 +228,6 @@ export function ConciergeNotification({
       dy: 0,
       moved: false,
       vel: velocityTracker(),
-      hook: tickOnce(),
     };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -214,7 +244,6 @@ export function ConciergeNotification({
     if (Math.abs(dy) > 6) nd.moved = true;
     nd.vel.push(dy);
     nd.dy = dy;
-    nd.hook(hooks(dy, expandedRef.current));
     e.currentTarget.style.transform = pull(dy);
   };
 
@@ -238,6 +267,16 @@ export function ConciergeNotification({
   const year = dict.skinEras[skin].year;
   // Multitâche ouvert : la notification s'efface le temps qu'il se referme.
   const visible = on && !suspended;
+  const introVisible = visible && shown?.trigger === "intro";
+
+  useEffect(() => {
+    onIntroVisibleChange?.(introVisible);
+  }, [introVisible, onIntroVisibleChange]);
+
+  useEffect(
+    () => () => onIntroVisibleChange?.(false),
+    [onIntroVisibleChange],
+  );
 
   return (
     <div

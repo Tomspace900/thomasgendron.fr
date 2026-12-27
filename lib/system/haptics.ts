@@ -1,18 +1,26 @@
 /**
- * Retour haptique : UN seul tic par geste, au moment où il « accroche »
- * (seuil franchi), jamais à la validation.
- *
- * - Android : `navigator.vibrate`.
- * - iPhone (iOS 18 et plus) : Safari n'expose pas l'API de vibration, mais
- *   basculer un `<input type="checkbox" switch>` produit le tic système ; on
- *   clique un `<label>` caché qui l'enveloppe.
- *
- * Limite : ces API exigent une action récente de l'utilisateur. Pendant un
- * geste, c'est garanti ; hors geste (arrivée d'une notification), Chrome
- * Android vibre seulement si l'on a déjà touché la page, et iOS ne produit
- * probablement aucun tic. C'est donc un bonus, jamais une information.
+ * Retours haptiques minimaux (1 ms), réservés aux 3 moments clés :
+ * arrivée d'une notification, ouverture du multitâche et changement d'époque.
  */
+export type HapticKind = "open" | "confirm" | "notify";
+
+const PATTERNS: Record<HapticKind, number> = {
+  /** Arrivée d'une notification du concierge */
+  notify: 1,
+  /** Ouverture du multitâche */
+  open: 1,
+  /** Changement de fenêtre / époque */
+  confirm: 1,
+};
+
 let label: HTMLLabelElement | null = null;
+let reducedMotion: MediaQueryList | null = null;
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined" || !("matchMedia" in window)) return false;
+  reducedMotion ??= window.matchMedia("(prefers-reduced-motion: reduce)");
+  return reducedMotion.matches;
+}
 
 function switchLabel(): HTMLLabelElement {
   if (label && label.isConnected) return label;
@@ -31,29 +39,18 @@ function switchLabel(): HTMLLabelElement {
   return label;
 }
 
-export function tick(ms = 10) {
+export function haptic(kind: HapticKind) {
   try {
+    if (prefersReducedMotion()) return;
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+      return;
+    }
     if (typeof navigator.vibrate === "function") {
-      navigator.vibrate(ms);
+      navigator.vibrate(PATTERNS[kind]);
     } else {
       switchLabel().click();
     }
   } catch {
     /* pas d'haptique disponible : silence */
   }
-}
-
-/**
- * Le tic d'un geste : à créer au début du geste, puis à appeler à chaque
- * mouvement avec la condition d'accroche. Il vibre la première fois qu'elle
- * est vraie (et renvoie `true` à ce moment-là), plus jamais ensuite.
- */
-export function tickOnce(): (hooked: boolean) => boolean {
-  let done = false;
-  return (hooked) => {
-    if (done || !hooked) return false;
-    done = true;
-    tick();
-    return true;
-  };
 }
