@@ -669,7 +669,7 @@ export class MultitaskEngine {
   }
 
   /**
-   * Fin d'un changement de skin. S'il a échoué (cookie refusé, réseau),
+   * Fin d'un changement de skin. S'il a échoué (réseau),
    * la page d'origine est rendue telle quelle : la pilule et la couleur du
    * navigateur reviennent au vrai skin.
    */

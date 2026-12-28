@@ -9,7 +9,7 @@ import {
   useTransition,
   type ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
+import { loadSkinView, type SkinView } from "./views";
 import type { Skin } from "./meta";
 import { scrollTopFor, type Anchor } from "@/lib/system/anchor";
 import { isFrozen, unfreeze } from "@/lib/system/stage";
@@ -44,7 +44,7 @@ export function useSkinSwitch() {
 
 /** Fondu de sortie du cover, une fois le vrai skin peint dessous. */
 const COVER_FADE_MS = 150;
-/** Rafraîchissement serveur toujours pas là : on abandonne le changement */
+/** Code du skin toujours pas là (réseau) : on abandonne le changement */
 const SWITCH_TIMEOUT_MS = 10_000;
 
 type Pending = { target: Skin; watchdog: number } & SwitchOptions;
@@ -57,24 +57,27 @@ function fadeOut(cover: HTMLElement | null | undefined) {
 }
 
 /**
- * Le vrai changement de skin (cookie + rafraîchissement serveur), masqué
+ * Le vrai changement de skin, entièrement côté client (le code des autres
+ * skins est préchargé en arrière-plan, cf. `preloadSkinViews`), masqué
  * derrière l'aperçu zoomé du multitâche : le cover montre le même contenu
  * à la même position de lecture, la jointure ne se voit pas.
  *
- * Monté dans le layout, il persiste au `router.refresh`.
+ * Monté dans `SiteShell`, il persiste d'un skin à l'autre.
  */
 export function SkinTransitionProvider({
   skin,
+  onSwitch,
   children,
 }: {
   skin: Skin;
+  /** Affiche la vue du nouveau skin (code déjà chargé) */
+  onSwitch: (skin: Skin, View: SkinView) => void;
   children: ReactNode;
 }) {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const pending = useRef<Pending | null>(null);
 
-  /** Échec (cookie refusé, réseau) : le cover s'efface sur la page d'origine. */
+  /** Échec (réseau) : le cover s'efface sur la page d'origine. */
   const abort = useCallback((job: Pending) => {
     if (pending.current === job) pending.current = null;
     window.clearTimeout(job.watchdog);
@@ -94,14 +97,19 @@ export function SkinTransitionProvider({
       }
       const job: Pending = { target, watchdog: 0, ...options };
       pending.current = job;
-      if (!writePrefCookie("skin", target)) {
-        abort(job);
-        return;
-      }
       job.watchdog = window.setTimeout(() => abort(job), SWITCH_TIMEOUT_MS);
-      startTransition(() => router.refresh());
+      loadSkinView(target).then(
+        (View) => {
+          if (pending.current !== job) return; // abandonné entre-temps
+          writePrefCookie("skin", target);
+          startTransition(() => onSwitch(target, View));
+        },
+        () => {
+          if (pending.current === job) abort(job);
+        },
+      );
     },
-    [router, skin, abort],
+    [onSwitch, skin, abort],
   );
 
   // Nouveau skin rendu : on retrouve la position de lecture, on attend les

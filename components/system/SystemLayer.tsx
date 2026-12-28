@@ -11,6 +11,7 @@ import {
 import type { Dictionary, Locale } from "@/content/i18n";
 import { skinMeta, tintOf, type Skin } from "@/components/skins/meta";
 import { useSkinSwitch } from "@/components/skins/SkinTransition";
+import { preloadSkinViews } from "@/components/skins/views";
 import { useConcierge } from "@/lib/concierge/ConciergeContext";
 import { bindScrollTopLinks } from "@/lib/system/scrollToTop";
 import { ConciergeNotification } from "./ConciergeNotification";
@@ -136,8 +137,8 @@ export function SystemLayer({
     };
   }, [guideMode, open]);
   // L'époque de la pilule devance le vrai skin pendant un changement (le
-  // cover montre déjà la cible) ; elle se recale sur `skin` à chaque rendu
-  // serveur.
+  // cover montre déjà la cible) ; elle se recale sur `skin` à chaque
+  // changement effectif.
   const [era, setEra] = useState(skin);
   const [eraFor, setEraFor] = useState(skin);
   if (eraFor !== skin) {
@@ -348,6 +349,36 @@ export function SystemLayer({
       engineRef.current = null;
     };
   }, []);
+
+  // Page chargée puis navigateur au repos : on précharge les 3 autres skins,
+  // aperçus figés (multitâche) et code (changement réel), pour que tout soit
+  // prêt au premier geste. Déclaré après le moteur, qui doit exister.
+  useEffect(() => {
+    const { connection } = navigator as Navigator & {
+      connection?: { saveData?: boolean };
+    };
+    if (connection?.saveData) return;
+    let idle = 0;
+    let timer = 0;
+    const run = () => {
+      engineRef.current?.prefetchAll();
+      preloadSkinViews();
+    };
+    const schedule = () => {
+      if ("requestIdleCallback" in window) {
+        idle = window.requestIdleCallback(run, { timeout: 2000 });
+      } else {
+        timer = setTimeout(run, 500) as unknown as number;
+      }
+    };
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true });
+    return () => {
+      window.removeEventListener("load", schedule);
+      if (idle) window.cancelIdleCallback(idle);
+      clearTimeout(timer);
+    };
+  }, [locale]);
 
   const year = dict.skinEras[era].year;
   const current = skinMeta.findIndex((s) => s.name === era);

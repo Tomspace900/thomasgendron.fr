@@ -6,6 +6,6 @@ import { redirect } from "next/navigation";
  * habillage. Les routes précises (aperçus, .vcf, API, fichiers de
  * métadonnées) passent toujours avant ce segment attrape-tout.
  */
-export default function UnknownRoute(): never {
+export function GET(): never {
   redirect("/");
 }

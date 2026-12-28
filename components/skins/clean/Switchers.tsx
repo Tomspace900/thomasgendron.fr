@@ -5,13 +5,13 @@ import { motion } from "motion/react";
 import { locales, type Locale } from "@/content/i18n";
 import { cn } from "@/lib/cn";
 import { toggleColorScheme } from "@/lib/colorScheme";
-import { useCookieSwitch } from "@/lib/hooks/useCookieSwitch";
+import { useLocaleSwitch } from "@/lib/hooks/useLocaleSwitch";
 import { cleanCopy } from "./copy";
 import { pushCleanLog } from "./runtime";
 import { MoonIcon, SunIcon } from "./ui/icons";
 
 export function LocaleSwitcher({ current }: { current: Locale }) {
-  const { apply, isPending } = useCookieSwitch();
+  const { apply, isPending } = useLocaleSwitch();
 
   return (
     <div
@@ -29,7 +29,7 @@ export function LocaleSwitcher({ current }: { current: Locale }) {
             onClick={() => {
               if (locale === current) return;
               pushCleanLog("LOCALE", `switch -> ${locale.toUpperCase()}`, "info");
-              apply("locale", locale);
+              apply(locale);
             }}
             aria-pressed={active}
             className={cn(
