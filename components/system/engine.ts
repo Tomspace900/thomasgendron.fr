@@ -83,6 +83,12 @@ const SIDE_RATIO = 0.22;
 const FLING_V = 0.5;
 /** Un lancer continue sur `vitesse × 260 ms` : c'est ce qui passe plusieurs cartes. */
 const COAST_MS = 260;
+/** En deçà, un doigt qui tremble reste un simple toucher (px). */
+const TAP_SLOP_PX = 12;
+/** Au-delà, un appui sur la file en mouvement la retient au lieu d'ouvrir. */
+const HOLD_MS = 300;
+/** Force du cran : part d'un intervalle entre cartes (doit rester < 0,16). */
+const DETENT = 0.06;
 /** Course maximale des élastiques (px). */
 const CARD_UP_LIMIT = 150;
 const RAIL_EDGE_LIMIT = 170;
@@ -127,9 +133,11 @@ type CardDrag = {
   ax: "" | "x" | "y";
   dx: number;
   dy: number;
-  /** Position de la file à la saisie */
+  /** Heure de l'appui */
+  at: number;
+  /** Position de la file à la saisie, cran déduit */
   pos: number;
-  /** File attrapée en plein mouvement : le geste ne peut que la faire glisser */
+  /** File attrapée en plein mouvement : un glissement ne peut que la mener */
   caught: boolean;
   /** Élément qui a capturé le pointeur */
   cap: HTMLElement;
@@ -539,6 +547,26 @@ export class MultitaskEngine {
     };
   }
 
+  /**
+   * Le cran : chaque carte centrée retient un peu la file, qui passe plus vite
+   * entre deux. `raw` est la position voulue par le doigt.
+   */
+  private detent(raw: number) {
+    const cards = this.cards();
+    if (cards.length < 2) return raw;
+    const first = this.scrollLeftFor(cards[0]);
+    const step = this.scrollLeftFor(cards[1]) - first;
+    const turn = (2 * Math.PI * (raw - first)) / step;
+    return raw - DETENT * step * Math.sin(turn);
+  }
+
+  /** Inverse de `detent` : saisir la file ne doit pas la faire sauter. */
+  private undetent(pos: number) {
+    let raw = pos;
+    for (let n = 0; n < 12; n++) raw += pos - this.detent(raw);
+    return raw;
+  }
+
   /** File lâchée à la vitesse `v` : elle vise la carte où l'élan la mène. */
   private railRelease(v: number) {
     const stops = this.cards().map((c) => this.scrollLeftFor(c));
@@ -909,6 +937,10 @@ export class MultitaskEngine {
 
   private pick(i: number) {
     if (!this.open) return;
+    // La file s'arrête là où elle est : la carte s'ouvre depuis cette place
+    this.railMove?.spring.stop();
+    this.railMove = null;
+    this.setFocus(i);
     if (this.grab(i)) this.zoomIn(i);
   }
 
@@ -919,7 +951,10 @@ export class MultitaskEngine {
 
   // --------------------------------------------- gestes : cartes
 
-  /** Vers le bas la carte suit et grandit ; vers le haut un élastique la retient. */
+  /**
+   * Vers le bas la carte suit et grandit ; vers le haut un élastique la
+   * retient, bien droite : elle monte et redescend, sans partir de côté.
+   */
   private cardFollow(dx: number, dy: number) {
     const G = this.g;
     if (!G) return;
@@ -927,7 +962,7 @@ export class MultitaskEngine {
     const p = Math.max(0, Math.min(1, dy / (this.H * 0.4)));
     const s = rest.s + (1 - rest.s) * 0.35 * p;
     this.poseFlight(G, {
-      x: rest.x + off.x + (this.W * (rest.s - s)) / 2 + rubber(dx, 90),
+      x: rest.x + off.x + (this.W * (rest.s - s)) / 2 + rubber(dx, 90) * p,
       y: rest.y + off.y + (dy > 0 ? dy : rubber(dy, CARD_UP_LIMIT)),
       s: s + off.s,
     });
@@ -964,7 +999,7 @@ export class MultitaskEngine {
         x: this.g.rest.x + this.railNow() - this.scrollLeftFor(c),
       };
     }
-    this.dropBack({ x: v.x * 0.3, y: dy < 0 ? v.y * 0.3 : v.y });
+    this.dropBack({ y: dy < 0 ? v.y * 0.3 : v.y });
     this.center(i, true);
   }
 
@@ -994,7 +1029,8 @@ export class MultitaskEngine {
       ax: "",
       dx: 0,
       dy: 0,
-      pos: this.railNow(),
+      at: performance.now(),
+      pos: this.undetent(this.railNow()),
       caught,
       cap: c ?? this.sw,
       vx: velocityTracker(),
@@ -1010,7 +1046,7 @@ export class MultitaskEngine {
     cd.vx.push(e.clientX);
     cd.vy.push(e.clientY);
     if (!cd.ax) {
-      if (Math.hypot(dx, dy) < 8) return;
+      if (Math.hypot(dx, dy) < TAP_SLOP_PX) return;
       const vertical = Math.abs(dy) > Math.abs(dx) && !cd.caught && !!cd.c;
       if (!vertical && this.rail.classList.contains("fit")) {
         this.cd = null; // grille : rien à faire défiler
@@ -1044,7 +1080,7 @@ export class MultitaskEngine {
     const max = this.scrollLeftFor(cards[cards.length - 1]);
     const raw = cd.pos - dx;
     const to = Math.max(min, Math.min(max, raw));
-    this.railDraw(to + rubber(raw - to, RAIL_EDGE_LIMIT));
+    this.railDraw(this.detent(to) + rubber(raw - to, RAIL_EDGE_LIMIT));
   };
 
   /** pointerup, ou geste interrompu (pointercancel, capture perdue). */
@@ -1058,8 +1094,15 @@ export class MultitaskEngine {
     this.cd = null;
     const up = e.type === "pointerup";
     if (!cd.ax) {
-      // Simple toucher, sauf s'il vient d'arrêter la file : il la recale
-      if (cd.caught) {
+      // Simple toucher : il ouvre la carte du premier coup, même si la file
+      // glissait encore. Traité ici, comme pour la pilule : sur une carte en
+      // mouvement, le navigateur n'émet pas toujours de clic.
+      const tap = up && !(cd.caught && performance.now() - cd.at > HOLD_MS);
+      if (tap && cd.c) {
+        this.swallowCard = true;
+        this.pick(cd.i);
+      } else if (cd.caught) {
+        // La file a été retenue sous le doigt : elle se recale
         this.swallowCard = true;
         this.railRelease(0);
       }
