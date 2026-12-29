@@ -52,7 +52,12 @@ function topIn(
  * `getBoundingClientRect` sur la racine), réutilisable tant que la taille
  * ne change pas.
  */
-export type MeasuredSection = { i: number; top: number; height: number };
+export type MeasuredSection = {
+  i: number;
+  top: number;
+  height: number;
+  el: HTMLElement;
+};
 
 export function measureSections(
   origin: HTMLElement,
@@ -65,6 +70,7 @@ export function measureSections(
     i: s.i,
     top: topIn(s.el, rootTop, scale),
     height: Math.max(1, s.el.offsetHeight),
+    el: s.el,
   }));
 }
 

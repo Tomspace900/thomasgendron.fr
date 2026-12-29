@@ -34,6 +34,7 @@
   contain: strict;
   pointer-events: none;
   user-select: none;
+  will-change: transform;
 }
 /* Les états initiaux d'animation (motion, révélés au scroll) restent figés
    dans un aperçu sans JS : on les montre dans leur état final. */
@@ -42,9 +43,10 @@
   opacity: 1 !important;
   transform: none !important;
 }
-/* Aperçus figés : on coupe toutes les animations infinies, transitions et
-   filtres GPU coûteux (backdrop-filter, grain SVG feTurbulence) pour éviter
-   la saturation mémoire/GPU sur 4 pages rendues simultanément. */
+/* Aperçus figés : on coupe les animations, transitions, filtres flous et
+   modes de fusion coûteux (backdrop-filter, filter: blur/drop-shadow,
+   mix-blend-mode, mask-image, grain SVG feTurbulence) pour éviter la
+   saturation mémoire/GPU sur 4 pages rendues simultanément. */
 [data-preview] *,
 [data-preview] *::before,
 [data-preview] *::after {
@@ -52,6 +54,29 @@
   transition: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+[data-preview] .c-hero-beam {
+  filter: none !important;
+  background: radial-gradient(
+    ellipse 55% 48% at 50% 18%,
+    rgba(var(--c-accent-rgb), 0.24),
+    rgba(var(--c-accent-2-rgb), 0.12) 45%,
+    transparent 76%
+  ) !important;
+}
+[data-preview] .c-hero-grid {
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+[data-preview] .wordart,
+[data-preview] .wordart-chrome,
+[data-preview] .wordart-fire,
+[data-preview] .wordart-gold {
+  filter: none !important;
+}
+[data-preview] .mix-blend-multiply,
+[data-preview] .mix-blend-screen {
+  mix-blend-mode: normal !important;
 }
 /* Curseur encreur, grain plein écran et éléments propres à la souris :
    absents des aperçus et suspendus pendant le vol FLIP (`data-frozen`). */
@@ -61,12 +86,39 @@ html[data-frozen] #stage [data-preview-hide],
 html[data-frozen] #stage .grain-overlay {
   display: none !important;
 }
-html[data-frozen] #stage *,
-html[data-frozen] #stage *::before,
-html[data-frozen] #stage *::after {
-  animation-play-state: paused !important;
+/* Ciblé (pas de sélecteur universel `*`) pour éviter un recalc de style
+   complet du DOM sur la frame 0 du vol FLIP. */
+html[data-frozen] #stage header,
+html[data-frozen] #stage nav,
+html[data-frozen] #stage [class*="backdrop-blur"] {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+html[data-frozen] #stage .c-hero-beam,
+html[data-frozen] #stage .style-press-ink,
+html[data-frozen] #stage .animate-marquee,
+html[data-frozen] #stage .animate-bounce,
+html[data-frozen] #stage .animate-pulse {
+  animation-play-state: paused !important;
+}
+/* Respiration CSS du sceau Riso (compositeur GPU, sans boucle rAF JS). */
+.style-press-ink {
+  transform: translate3d(var(--ix, 0px), var(--iy, 0px), 0);
+  animation: style-press-breathe var(--idur, 5s) ease-in-out infinite;
+}
+@keyframes style-press-breathe {
+  0%,
+  100% {
+    transform: translate3d(var(--ix, 0px), var(--iy, 0px), 0);
+  }
+  50% {
+    transform: translate3d(var(--ix2, 0px), var(--iy2, 0px), 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .style-press-ink {
+    animation: none !important;
+  }
 }
 /* Indice de scroll du hero Riso : s'efface au survol/guidage de la pilule
    pour ne jamais entrer en collision avec l'infobulle `Changer de style`. */
@@ -582,7 +634,9 @@ html[data-pill-hover] {
   transform: none;
 }
 
-/* Multitâche : rien que les cartes, fond teinté par l'époque visée */
+/* Multitâche : rien que les cartes, fond teinté par l'époque visée.
+   Les 4 teintes vivent dans un frère `.sys-bg` fondu uniquement en opacité
+   (compositeur GPU) : aucun repaint plein écran ni cascade CSS dans `.sys-rail`. */
 .sys-switcher {
   position: fixed;
   inset: 0;
@@ -591,25 +645,41 @@ html[data-pill-hover] {
   grid-template-rows: minmax(0, 1fr);
   padding: calc(env(safe-area-inset-top) + 14px) 0
     calc(env(safe-area-inset-bottom) + var(--system-bottom) + 64px);
-  background-color: var(--tint, #0b0b0b);
+  background-color: #0b0b0b;
   color: #fff;
   font-family: var(--font-display);
   opacity: 0;
   visibility: hidden;
   transition:
     opacity 0.25s,
-    visibility 0s 0.25s,
-    background-color 0.6s;
+    visibility 0s 0.25s;
+  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
-.sys-switcher::before {
+.sys-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.sys-bgl {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  will-change: opacity;
+}
+.sys-bgl.on {
+  opacity: 1;
+}
+.sys-bg::after {
   content: "";
   position: absolute;
   inset: 0;
   background: radial-gradient(
     130% 85% at 50% 30%,
-    rgba(0, 0, 0, 0.12),
+    rgba(0, 0, 0, 0.14),
     rgba(0, 0, 0, 0.72)
   );
   pointer-events: none;
@@ -617,9 +687,7 @@ html[data-pill-hover] {
 .sys-switcher.on {
   opacity: 1;
   visibility: visible;
-  transition:
-    opacity 0.25s,
-    background-color 0.6s;
+  transition: opacity 0.25s;
 }
 .sys-rail {
   position: relative;
@@ -628,6 +696,7 @@ html[data-pill-hover] {
   gap: 14px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
+  touch-action: none;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   padding: 12px 0;
@@ -655,10 +724,17 @@ html[data-pill-hover] {
   color: #fff;
   text-align: left;
   cursor: pointer;
+  will-change: transform;
+  transition: opacity 0.25s;
+  /* Le moteur mène les cartes au doigt dans les deux axes (engine.ts) */
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.sys-rail.fit .sys-card {
+  will-change: auto;
   transition:
-    transform 0.25s,
+    transform 0.25s var(--sys-ease),
     opacity 0.25s;
-  touch-action: pan-x;
 }
 .sys-card:focus-visible {
   outline: none;
@@ -666,7 +742,7 @@ html[data-pill-hover] {
 .sys-card:focus-visible .sys-shot {
   box-shadow:
     0 0 0 3px #ffd500,
-    0 18px 40px rgba(0, 0, 0, 0.5);
+    0 12px 28px rgba(0, 0, 0, 0.48);
 }
 .sys-lab {
   display: flex;
@@ -695,13 +771,30 @@ html[data-pill-hover] {
   border-radius: 14px;
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.14),
-    0 18px 40px rgba(0, 0, 0, 0.5);
+    0 10px 24px rgba(0, 0, 0, 0.44);
   background: rgba(255, 255, 255, 0.06);
-  transition: transform 0.15s;
 }
-.sys-card.cur .sys-shot {
-  outline: 3px solid rgba(255, 255, 255, 0.9);
-  outline-offset: -3px;
+@media (min-width: 760px) {
+  .sys-shot {
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.14),
+      0 18px 40px rgba(0, 0, 0, 0.5);
+  }
+}
+/* Anneau de focus composité en opacité : évite tout repaint de `.sys-shot`. */
+.sys-shot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.sys-card.cur .sys-shot::before {
+  opacity: 1;
 }
 .sys-rail.fit .sys-card:hover,
 .sys-rail.fit .sys-card.hov {
@@ -744,7 +837,13 @@ html[data-pill-hover] {
 }
 
 /* Page qui vole (zoom FLIP) ou glisse (époque voisine) */
+/* Une page en vol ne prend jamais le doigt : il doit atteindre sa carte,
+   pour pouvoir la rattraper en plein mouvement. */
+html[data-frozen] #stage {
+  pointer-events: none;
+}
 .sys-flyer {
+  pointer-events: none;
   position: fixed !important;
   left: 0;
   top: 0;
@@ -1021,8 +1120,10 @@ html[data-pill-hover] {
   .sys-pill,
   .sys-lbl,
   .sys-switcher,
+  .sys-bgl,
   .sys-card,
   .sys-shot,
+  .sys-shot::before,
   .sys-shot.ske::after,
   .sys-shot.fresh > *,
   .sys-ntc,

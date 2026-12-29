@@ -43,15 +43,13 @@ function sanitize(root: HTMLElement) {
   root
     .querySelectorAll("[autofocus]")
     .forEach((n) => n.removeAttribute("autofocus"));
-  // Médias : rien ne doit se lancer dans un aperçu ; images décodées en asynchrone
+  // Médias : rien ne doit se lancer dans un aperçu ; images décodées en
+  // asynchrone tout en conservant `loading="lazy"` hors fenêtre visible.
   root.querySelectorAll("video, audio").forEach((m) => {
     m.removeAttribute("autoplay");
   });
   root.querySelectorAll<HTMLImageElement>("img").forEach((img) => {
     img.decoding = "async";
-    if (img.getAttribute("loading") === "lazy") {
-      img.removeAttribute("loading");
-    }
   });
 }
 
@@ -125,33 +123,70 @@ function buildView(
 
   let measured: MeasuredSection[] | null = null;
   let maxScroll = 0;
+  let fontsHooked = false;
 
   return {
     frame,
     content,
     resetFrame(scale) {
       frame.classList.remove("sys-flyer");
-      frame.style.cssText = `${baseCss}transform:scale(${scale})`;
+      frame.style.cssText = `${baseCss}transform:translate3d(0,0,0) scale(${scale})`;
     },
     place(a, scale = 1) {
-      let secs = measured;
-      let max = maxScroll;
-      if (!secs) {
+      if (!measured) {
         content.style.transform = "";
         // Échelle réelle (ex. flyer voisin déjà mis à l'échelle pendant un
         // glissement latéral) pour ne jamais fausser les mesures en cache.
         const actualScale =
           frame.getBoundingClientRect().width / Math.max(1, w) || scale;
-        secs = measureSections(content, actualScale);
-        max = Math.max(0, content.scrollHeight - h);
-        // Ne figer le cache qu'une fois les polices chargées (Geist/Geist Mono).
-        if (!("fonts" in document) || document.fonts.status === "loaded") {
-          measured = secs;
-          maxScroll = max;
+        measured = measureSections(content, actualScale);
+        maxScroll = Math.max(0, content.scrollHeight - h);
+        // Si des polices chargent encore, on invalidera le cache une seule
+        // fois à leur arrivée au lieu de re-mesurer à chaque ouverture.
+        if (
+          !fontsHooked &&
+          "fonts" in document &&
+          document.fonts.status !== "loaded"
+        ) {
+          fontsHooked = true;
+          void document.fonts.ready.then(() => {
+            if (!measured) return;
+            for (const s of measured) {
+              s.el.style.contentVisibility = "";
+              s.el.style.containIntrinsicSize = "";
+            }
+            measured = null;
+          });
         }
       }
-      const y = scrollTopFromMeasured(secs, a);
-      content.style.transform = `translate3d(0,${-Math.min(y, max)}px,0)`;
+      const clampedY = Math.min(scrollTopFromMeasured(measured, a), maxScroll);
+      // 2D `translateY` (pas `translate3d`) : évite d'allouer une couche GPU
+      // tuilée de 6000 px de haut ; seul le cadre `frame` (W x H) est promu.
+      content.style.transform = `translateY(${-clampedY}px)`;
+
+      // Culling des sections hors fenêtre visible : évite de rastériser et
+      // décoder ~80% du DOM et des images invisibles dans chaque carte.
+      const pad = 240;
+      const viewTop = clampedY - pad;
+      const viewBottom = clampedY + h + pad;
+      for (const s of measured) {
+        const visible = s.top + s.height >= viewTop && s.top <= viewBottom;
+        if (visible) {
+          if (s.el.style.contentVisibility) {
+            s.el.style.contentVisibility = "";
+            s.el.style.containIntrinsicSize = "";
+          }
+          if (!s.el.dataset.imgsWarmed) {
+            s.el.dataset.imgsWarmed = "1";
+            s.el.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach(
+              (img) => img.removeAttribute("loading"),
+            );
+          }
+        } else if (s.el.style.contentVisibility !== "hidden") {
+          s.el.style.contentVisibility = "hidden";
+          s.el.style.containIntrinsicSize = `auto ${Math.round(s.height)}px`;
+        }
+      }
     },
   };
 }

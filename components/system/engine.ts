@@ -9,6 +9,7 @@ import {
   type View,
 } from "@/lib/system/previews";
 import { freeze, isFrozen, stageEl, unfreeze } from "@/lib/system/stage";
+import { rubber, spring, type Spring, type SpringFeel } from "@/lib/system/spring";
 import { velocityTracker } from "@/lib/system/velocity";
 import { bindWheelGesture, onceLatch } from "@/lib/system/wheelGesture";
 
@@ -20,11 +21,16 @@ import { bindWheelGesture, onceLatch } from "@/lib/system/wheelGesture";
  * libellé) : le moteur lui signale l'époque affichée et l'ouverture du
  * multitâche.
  *
- * Seuils (validés sur la maquette) :
- * - pilule vers le haut : la page suit, accroche à 60 px ;
+ * Rien n'a de durée fixe : chaque relâchement est repris par un ressort
+ * (`lib/system/spring.ts`) qui hérite de la vitesse du doigt.
+ *
+ * Seuils :
+ * - pilule vers le haut : la page suit, accroche à 60 px ou au lancer ;
  * - pilule sur le côté : accroche et validation à 22 % de la largeur ou
  *   selon la vitesse (0,45 px/ms), échelle jusqu'à 0,92, écart 16 px ;
  * - carte vers le bas : accroche à 80 px, ou 30 px et 0,5 px/ms ;
+ * - carte vers le haut : élastique, elle retombe toujours à sa place ;
+ * - cartes sur le côté : inertie, un lancer en passe plusieurs ;
  * - retour haptique minimal réservé à l'ouverture et au changement d'époque.
  */
 export type CardStrings = {
@@ -56,16 +62,37 @@ export type EngineDeps = {
   onDiscover?: () => void;
 };
 
-const EASE = "cubic-bezier(.3,.7,.2,1)";
-const FLY_MS = 400;
-const SIDE_MS = 340;
-const BACK_MS = 300;
+/** Page qui s'ouvre, revient ou change : franc, sans rebond. */
+const FEEL_PAGE: SpringFeel = { response: 360, damping: 1 };
+/** Page qui se pose dans sa carte : à peine de rebond. */
+const FEEL_LAND: SpringFeel = { response: 400, damping: 0.84 };
+/** Carte lâchée : elle retombe et rebondit. */
+const FEEL_DROP: SpringFeel = { response: 380, damping: 0.58 };
+/** File de cartes : glisse puis se cale. */
+const FEEL_RAIL: SpringFeel = { response: 440, damping: 0.86 };
+/** Pilule tirée puis lâchée. */
+const FEEL_PILL: SpringFeel = { response: 340, damping: 0.5 };
+
 const GAP = 16;
 const SHADOW = "0 14px 32px rgba(0,0,0,.42)";
 
 const PILL_UP_PX = 60;
 const CARD_DOWN_PX = 80;
 const SIDE_RATIO = 0.22;
+/** Vitesse (px/ms) à partir de laquelle un geste est un lancer. */
+const FLING_V = 0.5;
+/** Un lancer continue sur `vitesse × 260 ms` : c'est ce qui passe plusieurs cartes. */
+const COAST_MS = 260;
+/** En deçà, un doigt qui tremble reste un simple toucher (px). */
+const TAP_SLOP_PX = 12;
+/** Au-delà, un appui sur la file en mouvement la retient au lieu d'ouvrir. */
+const HOLD_MS = 300;
+/** Force du cran : part d'un intervalle entre cartes (doit rester < 0,16). */
+const DETENT = 0.06;
+/** Course maximale des élastiques (px). */
+const CARD_UP_LIMIT = 150;
+const RAIL_EDGE_LIMIT = 170;
+const PILL_LIMIT = 22;
 
 const ICON: Record<Skin, string> = {
   word: "linear-gradient(135deg,#000080,#1084d0)",
@@ -77,29 +104,45 @@ const ICON: Record<Skin, string> = {
 export const fillLabel = (s: string, name: string, year: string) =>
   s.replace("{name}", name).replace("{year}", year);
 
+/** Position d'une page : coin haut gauche et échelle. */
+type Pose = { x: number; y: number; s: number };
+
 /** Une page « en vol » : la vraie page (gelée) ou l'aperçu d'une carte. */
 type Flight = {
   el: HTMLElement;
   i: number;
   isStage: boolean;
   shot: HTMLElement;
-  x: number;
-  y: number;
-  s: number;
+  /** Sa place dans la carte */
+  rest: Pose;
+  /** Position actuelle */
+  pose: Pose;
+  /** Écart à sa place au moment de la saisie (carte rattrapée en vol) */
+  off: Pose;
   /** cssText du cadre dans sa carte, pour l'y remettre */
   home?: string;
 };
 
-/** Carte tenue au doigt ou à la souris. */
+/** Multitâche tenu au doigt ou à la souris (`c` absent : entre les cartes). */
 type CardDrag = {
-  c: HTMLElement;
+  c: HTMLElement | null;
   i: number;
   x: number;
   y: number;
   id: number;
   ax: "" | "x" | "y";
+  dx: number;
   dy: number;
-  vel: ReturnType<typeof velocityTracker>;
+  /** Heure de l'appui */
+  at: number;
+  /** Position de la file à la saisie, cran déduit */
+  pos: number;
+  /** File attrapée en plein mouvement : un glissement ne peut que la mener */
+  caught: boolean;
+  /** Élément qui a capturé le pointeur */
+  cap: HTMLElement;
+  vx: ReturnType<typeof velocityTracker>;
+  vy: ReturnType<typeof velocityTracker>;
 };
 
 /** Pilule tenue : « n » = vers le bas, geste ignoré. */
@@ -108,6 +151,9 @@ type PillDrag = {
   y: number;
   ax: "" | "x" | "y" | "n";
   up: number;
+  dx: number;
+  vx: ReturnType<typeof velocityTracker>;
+  vy: ReturnType<typeof velocityTracker>;
 };
 
 /** Glissement latéral vers l'époque voisine. */
@@ -115,6 +161,8 @@ type SideDrag = {
   a: Anchor;
   nb: Partial<Record<-1 | 1, HTMLElement>>;
   dx: number;
+  /** Ce qui est affiché : décalage et échelle */
+  at: { dx: number; s: number };
   vel: ReturnType<typeof velocityTracker>;
 };
 
@@ -139,13 +187,27 @@ export class MultitaskEngine {
   /** Le toucher de la pilule est traité au pointerup, pas au clic */
   private barSkip = false;
 
-  /** Minuteurs de chorégraphie, annulés dès qu'une autre commence */
-  private timers: number[] = [];
-  /** Fins d'animation qui doivent aboutir (seul `destroy` les annule) */
-  private settles: number[] = [];
-  private dropT = 0;
-  private dropFinish: (() => void) | null = null;
+  /** Tous les ressorts en cours (coupés par `destroy`) */
+  private springs = new Set<Spring>();
+  /** Position de la vraie page gelée */
+  private stagePose: Pose = { x: 0, y: 0, s: 1 };
+  /** La vraie page vole vers sa carte */
+  private landing: { spring: Spring; finish: () => void } | null = null;
+  /** Une carte retombe à sa place */
+  private drop: { G: Flight; spring: Spring; finish: () => void } | null = null;
+  /** La file glisse vers `to` ; `pos` est sa position affichée */
+  private railMove: { spring: Spring; to: number } | null = null;
+  private railPos: number | null = null;
+  /** `scrollLeft` capturé au début d'un geste/ressort (évite un reflow par frame) */
+  private railBaseScroll: number | null = null;
+  /** Positions de centrage des cartes mises en cache dans `build()` */
+  private railStops: number[] = [];
+  private bgLayers: HTMLElement[] = [];
+  private pillSpring: Spring | null = null;
   private mountActiveFn: (() => void) | null = null;
+  private mountRaf = 0;
+  private buildGen = 0;
+  private themeT = 0;
   private resizeT = 0;
   private riffleT = 0;
   private riffleDelayT = 0;
@@ -171,6 +233,7 @@ export class MultitaskEngine {
     this.themeMeta = document.querySelector<HTMLMetaElement>(
       'meta[name="theme-color"]',
     );
+    this.bgLayers = [...this.sw.querySelectorAll<HTMLElement>(".sys-bgl")];
     this.bind();
     this.syncScroll();
     this.setTheme(this.era);
@@ -199,12 +262,62 @@ export class MultitaskEngine {
     return this.motion.matches;
   }
 
-  private ms(n: number) {
-    return this.reduce ? 0 : n;
+  private animate<K extends string>(
+    o: Omit<Parameters<typeof spring<K>>[0], "instant">,
+  ): Spring {
+    const sp = spring<K>({
+      ...o,
+      instant: this.reduce,
+      done: () => {
+        this.springs.delete(handle);
+        o.done?.();
+      },
+    });
+    const handle: Spring = {
+      stop: () => {
+        this.springs.delete(handle);
+        sp.stop();
+      },
+    };
+    this.springs.add(handle);
+    return handle;
   }
 
-  private anim(ms: number) {
-    return this.reduce ? "none" : `transform ${ms}ms ${EASE}`;
+  /** Une page rejoint `to`, sur l'élan du doigt (`v`, px/ms). */
+  private fly(
+    from: Pose,
+    to: Pose,
+    feel: SpringFeel,
+    v: { x?: number; y?: number },
+    draw: (p: Pose) => void,
+    done: () => void,
+  ) {
+    // L'échelle est animée en px de largeur, pour partager le seuil de repos
+    const W = this.W;
+    return this.animate({
+      from: { x: from.x, y: from.y, w: from.s * W },
+      to: { x: to.x, y: to.y, w: to.s * W },
+      velocity: v,
+      feel,
+      update: ({ x, y, w }) => draw({ x, y, s: w / W }),
+      done,
+    });
+  }
+
+  private setPose(el: HTMLElement, p: Pose) {
+    el.style.transform = `translate3d(${p.x}px,${p.y}px,0) scale(${p.s})`;
+  }
+
+  private poseStage = (p: Pose) => {
+    this.stagePose = p;
+    const stage = stageEl();
+    if (stage) this.setPose(stage, p);
+  };
+
+  private poseFlight(G: Flight, p: Pose) {
+    G.pose = p;
+    if (G.isStage) this.stagePose = p;
+    this.setPose(G.el, p);
   }
 
   /** Nouvelles props (skin réellement changé, langue, libellés). */
@@ -231,25 +344,9 @@ export class MultitaskEngine {
   }
 
   private setTheme(i: number) {
-    if (this.themeMeta) this.themeMeta.content = tintOf(skinMeta[i].name);
-  }
-
-  private later(fn: () => void, ms: number) {
-    this.timers.push(window.setTimeout(fn, ms));
-  }
-
-  private settle(fn: () => void, ms: number) {
-    const id = window.setTimeout(() => {
-      this.settles = this.settles.filter((t) => t !== id);
-      fn();
-    }, ms);
-    this.settles.push(id);
-  }
-
-  private stop() {
-    this.timers.forEach(clearTimeout);
-    this.timers = [];
-    this.rail.style.scrollSnapType = "";
+    if (!this.themeMeta) return;
+    const color = tintOf(skinMeta[i].name);
+    if (this.themeMeta.content !== color) this.themeMeta.content = color;
   }
 
   private liveAnchor(): Anchor {
@@ -260,6 +357,7 @@ export class MultitaskEngine {
   private freezeHere() {
     if (!isFrozen()) {
       this.anchor = this.liveAnchor();
+      this.stagePose = { x: 0, y: 0, s: 1 };
       freeze();
     }
     return stageEl();
@@ -392,30 +490,142 @@ export class MultitaskEngine {
     return this.card(i)?.querySelector<HTMLElement>(".sys-shot") ?? null;
   }
 
-  private setFocus(i: number) {
+  private setFocus(i: number, commitTheme = true) {
     this.focus = (i + skinMeta.length) % skinMeta.length;
     this.cards().forEach((c, j) => c.classList.toggle("cur", j === this.focus));
-    this.sw.style.setProperty("--tint", tintOf(skinMeta[this.focus].name));
-    this.setTheme(this.focus);
+    this.bgLayers.forEach((l, j) => l.classList.toggle("on", j === this.focus));
+    if (commitTheme) this.setTheme(this.focus);
   }
 
-  private scrollLeftFor(c: HTMLElement) {
-    return c.offsetLeft - (this.rail.clientWidth - c.offsetWidth) / 2;
+  private stopOf(i: number) {
+    if (i >= 0 && i < this.railStops.length) return this.railStops[i];
+    const c = this.card(i);
+    return c ? c.offsetLeft - (this.rail.clientWidth - c.offsetWidth) / 2 : 0;
   }
 
   private center(i: number, smooth: boolean) {
-    this.setFocus(i);
-    if (this.rail.classList.contains("fit")) return;
-    const c = this.card(this.focus);
-    if (!c) return;
-    this.rail.scrollTo({
-      left: this.scrollLeftFor(c),
-      behavior: smooth && !this.reduce ? "smooth" : "instant",
-    });
+    this.setFocus(i, !smooth);
+    if (this.rail.classList.contains("fit")) {
+      if (smooth) this.setTheme(this.focus);
+      return;
+    }
+    const target = this.stopOf(this.focus);
+    if (smooth) this.railTo(target);
+    else this.railRest(target);
+  }
+
+  // La file reste un vrai conteneur défilant (pavé tactile, lecteurs
+  // d'écran), mais au doigt c'est nous qui la menons : les cartes sont
+  // décalées en `translate3d` (zéro lecture de layout par image), puis le
+  // défilement natif et `theme-color` sont recalés au repos.
+
+  private railNow() {
+    return this.railPos ?? this.rail.scrollLeft;
+  }
+
+  private railDraw(pos: number) {
+    if (this.railBaseScroll === null) {
+      this.railBaseScroll = this.rail.scrollLeft;
+      // Posé une seule fois au départ : sinon le navigateur se recale sur les cartes
+      this.rail.style.scrollSnapType = "none";
+    }
+    this.railPos = pos;
+    const shift = this.railBaseScroll - pos;
+    const shiftCss = `translate3d(${shift}px,0,0)`;
+    const cards = this.cards();
+    for (let j = 0; j < cards.length; j++) {
+      cards[j].style.transform = shiftCss;
+    }
+    this.focusNearest(pos, false);
+  }
+
+  private railRest(pos: number) {
+    this.railMove?.spring.stop();
+    this.railMove = null;
+    this.railPos = null;
+    this.railBaseScroll = null;
+    for (const c of this.cards()) c.style.transform = "";
+    this.rail.scrollTo({ left: pos, behavior: "instant" });
+    this.rail.style.scrollSnapType = "";
+    this.focusNearest(pos, false);
+    this.setTheme(this.focus);
+  }
+
+  private railTo(to: number, v = 0) {
+    const from = this.railNow();
+    this.railMove?.spring.stop();
+    this.railMove = null;
+    if (Math.abs(from - to) < 1 && !v) {
+      this.railRest(to);
+      return;
+    }
+    this.railPos = from;
+    this.railMove = {
+      to,
+      spring: this.animate({
+        from: { x: from },
+        to: { x: to },
+        velocity: { x: v },
+        feel: FEEL_RAIL,
+        update: ({ x }) => this.railDraw(x),
+        done: () => this.railRest(to),
+      }),
+    };
+  }
+
+  /**
+   * Le cran : chaque carte centrée retient un peu la file, qui passe plus vite
+   * entre deux. `raw` est la position voulue par le doigt.
+   */
+  private detent(raw: number) {
+    if (this.railStops.length < 2) return raw;
+    const first = this.railStops[0];
+    const step = this.railStops[1] - first;
+    if (step <= 0) return raw;
+    const turn = (2 * Math.PI * (raw - first)) / step;
+    return raw - DETENT * step * Math.sin(turn);
+  }
+
+  /** Inverse de `detent` : saisir la file ne doit pas la faire sauter. */
+  private undetent(pos: number) {
+    let raw = pos;
+    for (let n = 0; n < 12; n++) raw += pos - this.detent(raw);
+    return raw;
+  }
+
+  /** File lâchée à la vitesse `v` : elle vise la carte où l'élan la mène. */
+  private railRelease(v: number) {
+    const stops = this.railStops;
+    if (stops.length === 0) return;
+    const from = this.railNow();
+    const nearest = (x: number) =>
+      stops.reduce(
+        (b, p, j) => (Math.abs(p - x) < Math.abs(stops[b] - x) ? j : b),
+        0,
+      );
+    let j = nearest(from + v * COAST_MS);
+    // Un petit lancer passe toujours au moins une carte
+    const beyond = v > 0 ? stops[j] > from : stops[j] < from;
+    if (Math.abs(v) > FLING_V && !beyond) {
+      j = Math.max(0, Math.min(stops.length - 1, j + Math.sign(v)));
+    }
+    this.railTo(stops[j], v);
   }
 
   private clearCards() {
+    this.buildGen++;
+    if (this.mountRaf) {
+      cancelAnimationFrame(this.mountRaf);
+      this.mountRaf = 0;
+    }
+    window.clearTimeout(this.themeT);
     this.flushDrop();
+    this.railMove?.spring.stop();
+    this.railMove = null;
+    this.railPos = null;
+    this.railBaseScroll = null;
+    this.railStops = [];
+    this.rail.style.scrollSnapType = "";
     this.mountActiveFn = null;
     this.cardCleanups.forEach((fn) => fn());
     this.cardCleanups = [];
@@ -425,11 +635,18 @@ export class MultitaskEngine {
 
   /** Termine immédiatement un `dropBack` en cours pour ne jamais laisser de `.sys-flyer` orphelin. */
   private flushDrop() {
-    window.clearTimeout(this.dropT);
-    this.dropT = 0;
-    const fn = this.dropFinish;
-    this.dropFinish = null;
-    fn?.();
+    const d = this.drop;
+    if (!d) return;
+    d.spring.stop();
+    d.finish();
+  }
+
+  /** Pose immédiatement la vraie page dans sa carte si elle volait encore. */
+  private flushLanding() {
+    const l = this.landing;
+    if (!l) return;
+    l.spring.stop();
+    l.finish();
   }
 
   /** Une carte : libellé (icône, nom, année) et cadre de l'aperçu. */
@@ -467,6 +684,7 @@ export class MultitaskEngine {
     const fit = W >= 760;
     this.rail.classList.toggle("fit", fit);
     this.clearCards();
+    const gen = this.buildGen;
     const rows = fit ? 2 : 1;
     const shotH =
       (this.rail.clientHeight - 24 - (rows - 1) * 22) / rows - 30;
@@ -474,8 +692,44 @@ export class MultitaskEngine {
     cw = Math.min(cw, (Math.max(90, shotH) * W) / H);
     const k = cw / W;
     this.rail.style.paddingInline = fit ? "24px" : `${(W - cw) / 2}px`;
+    // Positions exactes de centrage (padding-inline = (W - cw)/2, gap = 14px) :
+    // zéro lecture `offsetLeft`/`offsetWidth` pendant les gestes.
+    this.railStops = fit ? [] : skinMeta.map((_, i) => i * (cw + 14));
 
     const shots: HTMLElement[] = [];
+    const mountQueue: (() => void)[] = [];
+    let draining = false;
+    const drainQueue = () => {
+      if (draining || gen !== this.buildGen) return;
+      draining = true;
+      const next = () => {
+        this.mountRaf = 0;
+        if (gen !== this.buildGen) {
+          draining = false;
+          return;
+        }
+        const job = mountQueue.shift();
+        if (job) {
+          job();
+          if (mountQueue.length > 0) {
+            this.mountRaf = requestAnimationFrame(next);
+          } else {
+            draining = false;
+          }
+        } else {
+          draining = false;
+        }
+      };
+      // Attend 2 frames pour ne jamais bloquer la frame 0 du vol FLIP.
+      this.mountRaf = requestAnimationFrame(() => {
+        this.mountRaf = requestAnimationFrame(next);
+      });
+    };
+
+    // Monte d'abord les cartes voisines de l'époque active.
+    const order = skinMeta
+      .map((_, i) => i)
+      .sort((a, b) => Math.abs(a - this.era) - Math.abs(b - this.era));
 
     skinMeta.forEach(({ name }, i) => {
       const { c, shot } = this.makeCard(name, i, cw, H * k);
@@ -483,34 +737,41 @@ export class MultitaskEngine {
       // Squelette (reflet qui passe) tant que l'aperçu n'est pas posé
       if (i !== this.era) shot.classList.add("ske");
       c.addEventListener("mouseenter", () => {
-        if (fit && this.mode === "nav" && !this.cd) this.setFocus(i);
+        if (fit && this.mode === "nav" && !this.cd) this.setFocus(i, true);
       });
       this.cardCleanups.push(this.bindCardWheel(c, i));
       this.rail.append(c);
+      this.views[i] = null;
+    });
 
-      const mount = (view: View | null) => {
-        this.views[i] = view;
-        if (!view) return;
-        if (shot.classList.contains("ske")) {
-          shot.classList.add("fresh");
-        }
-        shot.classList.remove("ske");
-        view.resetFrame(k);
-        shot.append(view.frame);
-        view.place(this.anchor, k);
-      };
+    const mountInto = (i: number, view: View | null) => {
+      const shot = shots[i];
+      this.views[i] = view;
+      if (!view || !shot || !shot.isConnected) return;
+      if (shot.classList.contains("ske")) {
+        shot.classList.add("fresh");
+      }
+      shot.classList.remove("ske");
+      view.resetFrame(k);
+      shot.append(view.frame);
+      view.place(this.anchor, k);
+    };
+
+    for (const i of order) {
+      const name = skinMeta[i].name;
       if (i === this.era) {
-        this.views[i] = null;
-        if (!deferActive) mount(liveView(name, W, H));
+        if (!deferActive) mountInto(i, liveView(name, W, H));
       } else {
-        this.views[i] = null;
         void loadPreview(this.deps.locale, name).then((t) => {
-          // Toujours la même construction ? (le multitâche a pu se refermer)
-          if (!t || !shot.isConnected) return;
-          mount(previewView(t, this.deps.locale, name, W, H));
+          if (!t || gen !== this.buildGen || !shots[i]?.isConnected) return;
+          mountQueue.push(() => {
+            if (gen !== this.buildGen || !shots[i]?.isConnected) return;
+            mountInto(i, previewView(t, this.deps.locale, name, W, H));
+          });
+          drainQueue();
         });
       }
-    });
+    }
 
     return {
       mountActive: () => {
@@ -526,13 +787,12 @@ export class MultitaskEngine {
     };
   }
 
-  openSwitcher() {
+  openSwitcher(v: { x?: number; y?: number } = {}) {
     if (this.open || this.mode === "busy" || this.sd) return;
     this.bar.classList.remove("riffle");
     haptic("open");
     this.markDiscovered();
     this.prefetchAll();
-    this.stop();
     this.mode = "nav";
     this.swallowCard = false;
     const stage = this.freezeHere();
@@ -548,8 +808,7 @@ export class MultitaskEngine {
     shot.style.visibility = "hidden";
     // La vraie page vole jusque dans sa carte : on ne clone `liveView`
     // qu'à l'atterrissage pour garder la frame 0 instantanée.
-    this.flyStageTo(shot, () => {
-      if (this.g && this.g.shot === shot) return;
+    this.flyStageTo(shot, v, () => {
       mountActive();
       shot.style.visibility = "";
       stage.style.visibility = "hidden";
@@ -560,28 +819,58 @@ export class MultitaskEngine {
   }
 
   /** La vraie page (gelée) rétrécit jusqu'à sa carte. */
-  private flyStageTo(shot: HTMLElement, done: () => void) {
+  private flyStageTo(
+    shot: HTMLElement,
+    v: { x?: number; y?: number },
+    done: () => void,
+  ) {
     const stage = stageEl();
     if (!stage) return;
     const r = shot.getBoundingClientRect();
-    const s = r.width / this.W;
+    const to = { x: r.left, y: r.top, s: r.width / this.W };
     stage.style.zIndex = "310";
     stage.style.boxShadow = SHADOW;
     stage.style.transformOrigin = "0 0";
-    // Rayon figé pendant le vol : seul `transform` s'anime sur le compositeur GPU.
-    stage.style.borderRadius = `${14 / s}px`;
-    stage.style.transition = this.anim(FLY_MS);
-    stage.style.transform = `translate3d(${r.left}px,${r.top}px,0) scale(${s})`;
-    this.later(done, this.ms(FLY_MS + 10));
+    stage.style.transition = "none";
+    // Rayon figé pendant le vol : seul `transform` change à chaque image.
+    stage.style.borderRadius = `${14 / to.s}px`;
+    const finish = () => {
+      this.landing = null;
+      this.poseStage(to);
+      done();
+    };
+    this.landing = {
+      finish,
+      spring: this.fly(this.stagePose, to, FEEL_LAND, v, this.poseStage, finish),
+    };
   }
 
   /** La carte i, tenue en main : la vraie page ou l'aperçu, posé sur elle. */
   private grab(i: number): Flight | null {
+    // Carte rattrapée pendant qu'elle retombe : on la reprend où elle est
+    if (this.drop?.G.i === i) {
+      const { G, spring: falling } = this.drop;
+      falling.stop();
+      this.drop = null;
+      G.off = this.offset(G.pose, G.rest);
+      this.g = G;
+      return G;
+    }
     this.flushDrop();
     const shot = this.shotOf(i);
     if (!shot) return null;
     const r = shot.getBoundingClientRect();
     const s = r.width / this.W;
+    const rest: Pose = { x: r.left, y: r.top, s };
+    let pose = rest;
+    // Même chose pour la vraie page qui n'a pas fini de rejoindre sa carte
+    if (this.landing && i === this.era) {
+      this.landing.spring.stop();
+      this.landing = null;
+      pose = this.stagePose;
+    } else {
+      this.flushLanding();
+    }
     let el: HTMLElement | null = null;
     let home: string | undefined;
     const isStage = i === this.era;
@@ -609,10 +898,16 @@ export class MultitaskEngine {
     }
     el.style.transition = "none";
     el.style.borderRadius = `${14 / s}px`;
-    el.style.transform = `translate3d(${r.left}px,${r.top}px,0) scale(${s})`;
     shot.style.visibility = "hidden";
-    this.g = { el, i, isStage, shot, x: r.left, y: r.top, s, home };
-    return this.g;
+    const off = this.offset(pose, rest);
+    const G: Flight = { el, i, isStage, shot, rest, pose, off, home };
+    this.poseFlight(G, pose);
+    this.g = G;
+    return G;
+  }
+
+  private offset(a: Pose, b: Pose): Pose {
+    return { x: a.x - b.x, y: a.y - b.y, s: a.s - b.s };
   }
 
   /**
@@ -628,22 +923,18 @@ export class MultitaskEngine {
   }
 
   /** La carte tenue s'agrandit en plein écran ; le vrai skin suit derrière. */
-  private zoomIn(i: number) {
+  private zoomIn(i: number, v: { x?: number; y?: number } = {}) {
     const G = this.g;
     this.g = null;
     if (!G) return;
     this.mode = "busy";
     if (!G.isStage) haptic("confirm");
     const el = G.el;
-    // Fixe l'état de départ de `el` avant de salir `.sys-switcher` et React
-    void el.offsetWidth;
     this.sw.classList.remove("on", "dragging");
     this.setOpen(false);
     this.setTheme(i);
-    el.style.transition = this.anim(FLY_MS);
-    el.style.transform = "translate3d(0,0,0) scale(1)";
 
-    this.settle(() => {
+    const finish = () => {
       if (G.isStage) {
         G.shot.style.visibility = "";
         unfreeze();
@@ -665,7 +956,9 @@ export class MultitaskEngine {
           this.switchDone(ok);
         },
       });
-    }, this.ms(FLY_MS + 20));
+    };
+    const full = { x: 0, y: 0, s: 1 };
+    this.fly(G.pose, full, FEEL_PAGE, v, (p) => this.poseFlight(G, p), finish);
   }
 
   /**
@@ -682,16 +975,14 @@ export class MultitaskEngine {
     this.syncScroll();
   }
 
-  /** Geste abandonné : la carte retourne à sa place. */
-  private dropBack() {
+  /** Geste abandonné : la carte retombe à sa place et rebondit. */
+  private dropBack(v: { x?: number; y?: number } = {}) {
     const G = this.g;
     this.g = null;
     if (!G) return;
-    G.el.style.transition = this.anim(BACK_MS);
-    G.el.style.transform = `translate3d(${G.x}px,${G.y}px,0) scale(${G.s})`;
     const finish = () => {
-      this.dropFinish = null;
-      this.dropT = 0;
+      this.drop = null;
+      this.poseFlight(G, G.rest);
       if (G.isStage && !this.views[G.i]) {
         this.mountActiveFn?.();
       }
@@ -709,13 +1000,26 @@ export class MultitaskEngine {
         G.el.remove();
       }
     };
-    this.dropFinish = finish;
-    this.dropT = window.setTimeout(finish, this.ms(BACK_MS));
+    this.drop = {
+      G,
+      finish,
+      spring: this.fly(
+        G.pose,
+        G.rest,
+        FEEL_DROP,
+        v,
+        (p) => this.poseFlight(G, p),
+        finish,
+      ),
+    };
   }
 
   private pick(i: number) {
     if (!this.open) return;
-    this.stop();
+    // La file s'arrête là où elle est : la carte s'ouvre depuis cette place
+    this.railMove?.spring.stop();
+    this.railMove = null;
+    this.setFocus(i);
     if (this.grab(i)) this.zoomIn(i);
   }
 
@@ -726,13 +1030,21 @@ export class MultitaskEngine {
 
   // --------------------------------------------- gestes : cartes
 
-  private cardFollow(dy: number) {
+  /**
+   * Vers le bas la carte suit et grandit ; vers le haut un élastique la
+   * retient, bien droite : elle monte et redescend, sans partir de côté.
+   */
+  private cardFollow(dx: number, dy: number) {
     const G = this.g;
     if (!G) return;
-    const d = dy > 0 ? dy : dy * 0.25;
+    const { rest, off } = G;
     const p = Math.max(0, Math.min(1, dy / (this.H * 0.4)));
-    const s = G.s + (1 - G.s) * 0.35 * p;
-    G.el.style.transform = `translate3d(${G.x + (this.W * (G.s - s)) / 2}px,${G.y + d}px,0) scale(${s})`;
+    const s = rest.s + (1 - rest.s) * 0.35 * p;
+    this.poseFlight(G, {
+      x: rest.x + off.x + (this.W * (rest.s - s)) / 2 + rubber(dx, 90) * p,
+      y: rest.y + off.y + (dy > 0 ? dy : rubber(dy, CARD_UP_LIMIT)),
+      s: s + off.s,
+    });
   }
 
   private cardGrabStart(i: number, c: HTMLElement) {
@@ -744,74 +1056,142 @@ export class MultitaskEngine {
   }
 
   /** Relâchement : la carte s'ouvre si elle est assez descendue (ou lancée). */
-  private cardRelease(c: HTMLElement, i: number, dy: number, v: number) {
+  private cardRelease(
+    c: HTMLElement,
+    i: number,
+    dy: number,
+    v: { x: number; y: number },
+  ) {
     this.sw.classList.remove("dragging");
     c.classList.remove("held");
-    if (dy > CARD_DOWN_PX || (dy > 30 && v > 0.5)) {
-      this.stop();
-      this.zoomIn(i);
-    } else {
-      this.dropBack();
+    // Descendue puis renvoyée vers le haut : le visiteur a changé d'avis
+    const down = dy > CARD_DOWN_PX && v.y > -FLING_V;
+    if (down || (dy > 30 && v.y > FLING_V)) {
+      this.zoomIn(i, { y: Math.max(0, v.y) });
+      return;
     }
+    // Tirée vers le haut, la carte était freinée par l'élastique : son élan aussi
+    // Carte voisine : la file la recentre pendant qu'elle retombe
+    if (this.g && !this.rail.classList.contains("fit")) {
+      this.g.rest = {
+        ...this.g.rest,
+        x: this.g.rest.x + this.railNow() - this.stopOf(i),
+      };
+    }
+    this.dropBack({ y: dy < 0 ? v.y * 0.3 : v.y });
+    this.center(i, true);
   }
 
-  private onRailPointerDown = (e: PointerEvent) => {
+  private onSwitcherPointerDown = (e: PointerEvent) => {
+    if (this.cd) return; // second doigt
     // Nouveau geste : le clic d'un glissement précédent est oublié
     this.swallowCard = false;
+    if (!this.open || this.mode !== "nav" || e.button > 0) return;
     const c = (e.target as Element).closest<HTMLElement>(".sys-card");
-    if (!c || !this.open || this.mode !== "nav" || e.button > 0) return;
+    const move = this.railMove;
+    const caught = !!move && Math.abs(this.railNow() - move.to) > 12;
+    if (move) {
+      // Le doigt arrête la file sous lui
+      if (caught) {
+        move.spring.stop();
+        this.railMove = null;
+      } else {
+        this.railRest(move.to);
+      }
+    }
     this.cd = {
       c,
-      i: this.cards().indexOf(c),
+      i: c ? this.cards().indexOf(c) : -1,
       x: e.clientX,
       y: e.clientY,
       id: e.pointerId,
       ax: "",
+      dx: 0,
       dy: 0,
-      vel: velocityTracker(),
+      at: performance.now(),
+      pos: this.undetent(this.railNow()),
+      caught,
+      cap: c ?? this.sw,
+      vx: velocityTracker(),
+      vy: velocityTracker(),
     };
   };
 
-  private onRailPointerMove = (e: PointerEvent) => {
+  private onSwitcherPointerMove = (e: PointerEvent) => {
     const cd = this.cd;
     if (!cd || e.pointerId !== cd.id) return;
     const dx = e.clientX - cd.x;
     const dy = e.clientY - cd.y;
+    cd.vx.push(e.clientX);
+    cd.vy.push(e.clientY);
     if (!cd.ax) {
-      if (Math.hypot(dx, dy) < 10) return;
-      cd.ax = Math.abs(dy) > Math.abs(dx) ? "y" : "x";
-      if (cd.ax === "x") {
-        this.cd = null;
+      if (Math.hypot(dx, dy) < TAP_SLOP_PX) return;
+      const vertical = Math.abs(dy) > Math.abs(dx) && !cd.caught && !!cd.c;
+      if (!vertical && this.rail.classList.contains("fit")) {
+        this.cd = null; // grille : rien à faire défiler
         return;
       }
+      cd.ax = vertical ? "y" : "x";
+      // L'origine devient ce point : le mouvement part sans à-coup
+      cd.x = e.clientX;
+      cd.y = e.clientY;
       try {
-        cd.c.setPointerCapture(e.pointerId);
+        cd.cap.setPointerCapture(e.pointerId);
       } catch {
         /* capture refusée : on suit quand même */
       }
-      if (!this.cardGrabStart(cd.i, cd.c)) {
-        this.cd = null;
-        return;
+      if (vertical && cd.c) {
+        if (!this.cardGrabStart(cd.i, cd.c)) this.cd = null;
+      } else {
+        this.flushDrop();
+        this.flushLanding();
       }
+      return;
     }
-    cd.vel.push(dy);
+    cd.dx = dx;
     cd.dy = dy;
-    this.cardFollow(dy);
+    if (cd.ax === "y") {
+      this.cardFollow(dx, dy);
+      return;
+    }
+    if (this.railStops.length === 0) return;
+    const min = this.railStops[0];
+    const max = this.railStops[this.railStops.length - 1];
+    const raw = cd.pos - dx;
+    const to = Math.max(min, Math.min(max, raw));
+    this.railDraw(this.detent(to) + rubber(raw - to, RAIL_EDGE_LIMIT));
   };
 
   /** pointerup, ou geste interrompu (pointercancel, capture perdue). */
-  private onRailPointerEnd = (e: PointerEvent) => {
+  private onSwitcherPointerEnd = (e: PointerEvent) => {
     const cd = this.cd;
     if (!cd || e.pointerId !== cd.id) return;
+    // Au toucher, l'élément visé capture d'office le doigt : quand la carte
+    // le reprend, il émet lui aussi `lostpointercapture`. Ce n'est pas la fin
+    // du geste, seule la perte de NOTRE capture compte.
+    if (e.type === "lostpointercapture" && e.target !== cd.cap) return;
     this.cd = null;
-    if (cd.ax !== "y") return;
-    // Le clic qui suit ce relâchement (souris) ne doit pas ouvrir la carte
-    this.swallowCard = true;
-    if (e.type === "pointerup") {
-      this.cardRelease(cd.c, cd.i, cd.dy, cd.vel.v);
-    } else {
-      this.cardRelease(cd.c, cd.i, 0, 0);
+    const up = e.type === "pointerup";
+    if (!cd.ax) {
+      // Simple toucher : il ouvre la carte du premier coup, même si la file
+      // glissait encore. Traité ici, comme pour la pilule : sur une carte en
+      // mouvement, le navigateur n'émet pas toujours de clic.
+      const tap = up && !(cd.caught && performance.now() - cd.at > HOLD_MS);
+      if (tap && cd.c) {
+        this.swallowCard = true;
+        this.pick(cd.i);
+      } else if (cd.caught) {
+        // La file a été retenue sous le doigt : elle se recale
+        this.swallowCard = true;
+        this.railRelease(0);
+      }
+      return;
     }
+    // Le clic qui suit ce relâchement (souris) ne doit rien ouvrir
+    this.swallowCard = true;
+    const v = up ? { x: cd.vx.v, y: cd.vy.v } : { x: 0, y: 0 };
+    if (cd.ax === "x") this.railRelease(-v.x);
+    else if (cd.c) this.cardRelease(cd.c, cd.i, up ? cd.dy : 0, v);
   };
 
   /** Deux doigts vers le bas sur une carte : elle s'ouvre, comme au doigt. */
@@ -819,7 +1199,7 @@ export class MultitaskEngine {
     let latch = onceLatch();
     let lastDy = 0;
     return bindWheelGesture(c, {
-      enabled: () => this.open && this.mode === "nav" && !this.cd && !this.g,
+      enabled: () => this.open && this.mode === "nav" && !this.cd && !this.g && !this.railMove,
       accept: (axis, _dx, dy) => {
         if (axis !== "y" || dy <= 0) return false;
         latch = onceLatch();
@@ -828,29 +1208,45 @@ export class MultitaskEngine {
       },
       move: (_dx, dy) => {
         lastDy = dy;
-        this.cardFollow(dy);
+        this.cardFollow(0, dy);
         return latch(dy > CARD_DOWN_PX);
       },
       end: (_dx, dy, v) => {
-        this.cardRelease(c, i, Math.max(dy, lastDy), v.y);
+        this.cardRelease(c, i, Math.max(dy, lastDy), { x: 0, y: v.y });
       },
     });
   }
 
   private onSwitcherClick = (e: MouseEvent) => {
     if (this.mode !== "nav") return;
+    // Entrée au clavier (detail 0) : jamais avalée
+    if (this.swallowCard && e.detail !== 0) {
+      this.swallowCard = false;
+      return;
+    }
     const c = (e.target as Element).closest<HTMLElement>(".sys-card");
     if (c) {
-      // Entrée au clavier (detail 0) : jamais avalée
-      if (this.swallowCard && e.detail !== 0) {
-        this.swallowCard = false;
-        return;
-      }
       this.pick(this.cards().indexOf(c));
       return;
     }
     this.back();
   };
+
+  /** Le focus suit la carte la plus proche du centre (zéro lecture DOM). */
+  private focusNearest(pos: number, commitTheme = false) {
+    const stops = this.railStops;
+    if (stops.length === 0) return;
+    let best = 0;
+    let d = Infinity;
+    for (let j = 0; j < stops.length; j++) {
+      const x = Math.abs(stops[j] - pos);
+      if (x < d) {
+        d = x;
+        best = j;
+      }
+    }
+    if (best !== this.focus) this.setFocus(best, commitTheme);
+  }
 
   private onRailScroll = () => {
     // Multitâche refermé : la file revient à 0 quand on vide les cartes, ce
@@ -860,27 +1256,20 @@ export class MultitaskEngine {
     this.railScrollRaf = window.requestAnimationFrame(() => {
       this.railScrollRaf = 0;
       if (!this.open || this.rail.classList.contains("fit")) return;
-      const mid = this.rail.scrollLeft + this.rail.clientWidth / 2;
-      let best = 0;
-      let d = Infinity;
-      const len = this.rail.children.length;
-      for (let j = 0; j < len; j++) {
-        const c = this.rail.children[j] as HTMLElement;
-        const x = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid);
-        if (x < d) {
-          d = x;
-          best = j;
-        }
-      }
-      if (best !== this.focus) {
-        this.setFocus(best);
+      // Menée au doigt ou par un ressort, la file gère elle-même son focus
+      if (this.railPos === null && !this.cd) {
+        this.focusNearest(this.rail.scrollLeft, false);
+        window.clearTimeout(this.themeT);
+        this.themeT = window.setTimeout(() => {
+          if (this.open) this.setTheme(this.focus);
+        }, 140);
       }
     });
   };
 
   // ------------------------------------- gestes : pilule et côté
 
-  private stageFollowUp(up: number) {
+  private stageFollowUp(up: number, dx = 0) {
     const stage = stageEl();
     if (!stage) return;
     const W = this.W;
@@ -891,24 +1280,27 @@ export class MultitaskEngine {
     stage.style.zIndex = "310";
     stage.style.transformOrigin = "0 0";
     stage.style.borderRadius = p > 0.02 ? "20px" : "0px";
-    stage.style.transform = `translate3d(${(W * (1 - s)) / 2}px,${H * (1 - s) * 0.32}px,0) scale(${s})`;
+    this.poseStage({
+      x: (W * (1 - s)) / 2 + dx * 0.7 * Math.min(1, up / 80),
+      y: H * (1 - s) * 0.32,
+      s,
+    });
   }
 
   /**
    * La page remonte à pleine taille. Les gestes attendent la fin de
    * l'animation : sinon le dégel tomberait au milieu du geste suivant.
    */
-  private stageSnapBack() {
+  private stageSnapBack(v: { x?: number; y?: number } = {}) {
     const stage = stageEl();
     if (!stage) return;
     this.mode = "busy";
-    stage.style.transition = this.anim(BACK_MS);
-    stage.style.transform = "translate3d(0,0,0) scale(1)";
-    this.settle(() => {
+    const full = { x: 0, y: 0, s: 1 };
+    this.fly(this.stagePose, full, FEEL_PAGE, v, this.poseStage, () => {
       unfreeze();
       this.mode = "nav";
       this.syncScroll();
-    }, this.ms(BACK_MS + 20));
+    });
   }
 
   /** Ne monte le voisin que dans le sens réellement glissé (divise le coût par 2). */
@@ -951,27 +1343,38 @@ export class MultitaskEngine {
     stage.style.transformOrigin = "50% 50%";
     stage.style.boxShadow = SHADOW;
     stage.style.borderRadius = "18px";
-    this.sd = { a, nb: {}, dx: 0, vel: velocityTracker() };
+    this.sd = {
+      a,
+      nb: {},
+      dx: 0,
+      at: { dx: 0, s: 1 },
+      vel: velocityTracker(),
+    };
     this.sidePos(0);
     return true;
   }
 
-  private sideSet(el: HTMLElement, x: number, s: number, anim = false) {
-    el.style.transition = anim ? this.anim(SIDE_MS) : "none";
+  private sideSet(el: HTMLElement, x: number, s: number) {
+    el.style.transition = "none";
     el.style.transform = `translate3d(${x}px,0,0) scale(${s})`;
   }
 
-  private sidePos(dx: number) {
-    const sd = this.sd;
+  /** La page et ses voisines, décalées de `dx` à l'échelle `s`. */
+  private sideDraw(sd: SideDrag, dx: number, s: number) {
     const stage = stageEl();
-    if (!sd || !stage) return;
-    const W = this.W;
-    const s = 1 - 0.08 * Math.min(1, Math.abs(dx) / (W * 0.25));
+    if (!stage) return;
+    sd.at = { dx, s };
     this.sideSet(stage, dx, s);
     for (const d of [-1, 1] as const) {
       const n = sd.nb[d];
-      if (n) this.sideSet(n, dx + d * (W * s + GAP), s);
+      if (n) this.sideSet(n, dx + d * (this.W * s + GAP), s);
     }
+  }
+
+  private sidePos(dx: number) {
+    if (!this.sd) return;
+    const s = 1 - 0.08 * Math.min(1, Math.abs(dx) / (this.W * 0.25));
+    this.sideDraw(this.sd, dx, s);
   }
 
   /** Suivi du doigt sur le côté (dx brut), élastique aux extrémités. */
@@ -981,7 +1384,7 @@ export class MultitaskEngine {
     sd.vel.push(dx);
     const dir = (dx < 0 ? 1 : -1) as -1 | 1;
     const ok = dx !== 0 && !!this.ensureSideNeighbor(dir);
-    sd.dx = ok ? dx : dx * 0.25;
+    sd.dx = ok ? dx : rubber(dx, 120);
     const over = ok && Math.abs(dx) > this.W * SIDE_RATIO;
     this.sidePos(sd.dx);
     return over;
@@ -997,26 +1400,29 @@ export class MultitaskEngine {
     const d = (S.dx < 0 ? 1 : -1) as -1 | 1;
     const n = S.nb[d];
     const v = S.vel.v;
+    const flung = Math.abs(v) > 0.45;
+    const along = Math.sign(v) === Math.sign(S.dx);
     const go =
       !cancel &&
       !!n &&
-      (Math.abs(S.dx) > W * SIDE_RATIO ||
-        (Math.abs(S.dx) > 30 &&
-          Math.abs(v) > 0.45 &&
-          Math.sign(v) === Math.sign(S.dx)));
-    void stage.offsetWidth;
+      // Assez loin (sauf si le doigt repart en arrière), ou lancé
+      (flung ? along && Math.abs(S.dx) > 30 : Math.abs(S.dx) > W * SIDE_RATIO);
     this.mode = "busy";
+    const slide = (dx: number, feel: SpringFeel, speed: number, done: () => void) =>
+      this.animate({
+        from: { dx: S.at.dx, w: S.at.s * W },
+        to: { dx, w: W },
+        velocity: { dx: speed },
+        feel,
+        update: (p) => this.sideDraw(S, p.dx, p.w / W),
+        done,
+      });
     if (go && n) {
       haptic("confirm");
-      this.sideSet(stage, -d * (W + GAP), 1, true);
-      this.sideSet(n, 0, 1, true);
-      const other = S.nb[-d as -1 | 1];
-      if (other) this.sideSet(other, -d * 2 * (W + GAP), 1, true);
       const target = this.era + d;
       this.setTheme(target);
-      this.settle(() => {
-        other?.remove();
-        n.style.transition = "none";
+      slide(-d * (W + GAP), FEEL_PAGE, v, () => {
+        S.nb[-d as -1 | 1]?.remove();
         n.style.transform = "none";
         n.style.borderRadius = "0px";
         n.style.boxShadow = "none";
@@ -1027,31 +1433,54 @@ export class MultitaskEngine {
           cover: n,
           onDone: (ok) => this.switchDone(ok),
         });
-      }, this.ms(SIDE_MS + 10));
+      });
     } else {
-      this.sideSet(stage, 0, 1, true);
-      for (const k of [-1, 1] as const) {
-        const el = S.nb[k];
-        if (el) this.sideSet(el, k * (W + GAP), 1, true);
-      }
-      this.settle(() => {
+      // En bout de file l'élastique freinait le doigt : son élan aussi
+      slide(0, FEEL_LAND, cancel ? 0 : n ? v : v * 0.3, () => {
         Object.values(S.nb).forEach((x) => x?.remove());
         unfreeze();
         this.mode = "nav";
         this.syncScroll();
-      }, this.ms(SIDE_MS + 10));
+      });
     }
+  }
+
+  /** La pilule accompagne le doigt, retenue par un élastique. */
+  private pillFollow(dx: number, dy: number) {
+    const x = rubber(dx, PILL_LIMIT);
+    const y = rubber(dy, PILL_LIMIT * 0.6);
+    this.bar.style.translate = `${x}px ${y}px`;
+    return { x, y };
+  }
+
+  private pillRelease(dx: number, dy: number) {
+    this.pillSpring?.stop();
+    this.pillSpring = this.animate({
+      from: this.pillFollow(dx, dy),
+      to: { x: 0, y: 0 },
+      feel: FEEL_PILL,
+      update: ({ x, y }) => {
+        this.bar.style.translate = `${x}px ${y}px`;
+      },
+      done: () => {
+        this.bar.style.translate = "";
+      },
+    });
   }
 
   private onBarPointerDown = (e: PointerEvent) => {
     this.barSkip = false;
     if (this.open || this.sd || this.mode !== "nav" || e.button > 0) return;
     this.riffleCards();
+    this.pillSpring?.stop();
     this.d0 = {
       x: e.clientX,
       y: e.clientY,
       ax: "",
       up: 0,
+      dx: 0,
+      vx: velocityTracker(),
+      vy: velocityTracker(),
     };
     try {
       this.bar.setPointerCapture(e.pointerId);
@@ -1066,6 +1495,11 @@ export class MultitaskEngine {
     if (!d0) return;
     const dx = e.clientX - d0.x;
     const up = d0.y - e.clientY;
+    d0.dx = dx;
+    d0.up = up;
+    d0.vx.push(dx);
+    d0.vy.push(-up);
+    this.pillFollow(dx, -up);
     if (!d0.ax) {
       if (Math.hypot(dx, up) < 8) return;
       d0.ax = Math.abs(dx) > Math.abs(up) ? "x" : up > 0 ? "y" : "n";
@@ -1073,8 +1507,7 @@ export class MultitaskEngine {
       if (d0.ax === "x" && !this.sideStart()) d0.ax = "n";
     }
     if (d0.ax === "y") {
-      d0.up = Math.max(0, up);
-      this.stageFollowUp(d0.up);
+      this.stageFollowUp(Math.max(0, up), dx);
     } else if (d0.ax === "x") {
       this.sideMove(dx);
     }
@@ -1088,14 +1521,22 @@ export class MultitaskEngine {
   private onBarPointerEnd = (e: PointerEvent) => {
     const d0 = this.d0;
     if (!d0) return;
+    // Capture d'un enfant reprise par la pilule : le geste continue
+    if (e.type === "lostpointercapture" && e.target !== this.bar) return;
     this.d0 = null;
+    this.pillRelease(d0.dx, -d0.up);
     this.bar.classList.remove("drag");
     const cancel = e.type !== "pointerup";
     this.barSkip = !cancel;
     if (d0.ax === "x") {
       if (this.sd) this.sideEnd(cancel);
     } else if (d0.ax === "y") {
-      if (!cancel && d0.up > PILL_UP_PX) this.openSwitcher();
+      const v = { x: d0.vx.v, y: d0.vy.v };
+      const open =
+        (d0.up > PILL_UP_PX && v.y < FLING_V) ||
+        (d0.up > 24 && v.y < -FLING_V);
+      // La page est plus petite et monte moins vite que le doigt
+      if (!cancel && open) this.openSwitcher({ x: v.x * 0.5, y: v.y * 0.3 });
       else this.stageSnapBack();
     } else if (!d0.ax && !cancel) {
       this.toggle();
@@ -1220,19 +1661,20 @@ export class MultitaskEngine {
       delete document.documentElement.dataset.pillHover;
     });
     this.on(this.bar, "focus", () => this.prefetchAll());
-    this.on(this.rail, "pointerdown", this.onRailPointerDown);
-    this.on(this.rail, "pointermove", this.onRailPointerMove);
-    this.on(this.rail, "pointerup", this.onRailPointerEnd);
-    this.on(this.rail, "pointercancel", this.onRailPointerEnd);
-    this.on(this.rail, "lostpointercapture", this.onRailPointerEnd);
+    this.on(this.sw, "pointerdown", this.onSwitcherPointerDown);
+    this.on(this.sw, "pointermove", this.onSwitcherPointerMove);
+    this.on(this.sw, "pointerup", this.onSwitcherPointerEnd);
+    this.on(this.sw, "pointercancel", this.onSwitcherPointerEnd);
+    this.on(this.sw, "lostpointercapture", this.onSwitcherPointerEnd);
     this.on(this.rail, "scroll", this.onRailScroll, { passive: true });
     this.on(this.sw, "click", this.onSwitcherClick);
     this.on(document, "keydown", this.onDocKeyDown);
     this.on(window, "resize", () => {
-      if (!this.open || this.g || this.mode !== "nav") return;
+      if (!this.open || this.g || this.cd || this.mode !== "nav") return;
       window.clearTimeout(this.resizeT);
       this.resizeT = window.setTimeout(() => {
-        if (this.open && !this.g && this.mode === "nav") {
+        if (this.open && !this.g && !this.cd && this.mode === "nav") {
+          this.flushLanding();
           this.build();
           this.center(this.focus, false);
         }
@@ -1242,16 +1684,17 @@ export class MultitaskEngine {
   }
 
   destroy() {
-    this.stop();
     this.flushDrop();
-    this.settles.forEach(clearTimeout);
-    this.settles = [];
+    this.springs.forEach((sp) => sp.stop());
+    this.bar.style.translate = "";
     window.clearTimeout(this.resizeT);
+    window.clearTimeout(this.themeT);
     window.clearTimeout(this.riffleT);
     window.clearTimeout(this.riffleDelayT);
     cancelAnimationFrame(this.riffleRaf);
     cancelAnimationFrame(this.scrollRaf);
     cancelAnimationFrame(this.railScrollRaf);
+    cancelAnimationFrame(this.mountRaf);
     delete document.documentElement.dataset.pillHover;
     this.cleanups.forEach((fn) => fn());
     this.cleanups = [];

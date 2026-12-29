@@ -1,10 +1,7 @@
-"use client";
-
-import { motion, useReducedMotion } from "motion/react";
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/cn";
 import { skinMeta, type Skin } from "../meta";
 import { INK_BLOB } from "@/lib/inkBlob";
-
 
 /**
  * Une encre par style, calée comme les passages d'une même impression : le
@@ -21,45 +18,33 @@ const INK: Record<Skin, { text: string; offset: { x: number; y: number } }> = {
  * Le petit sceau posé à côté de l'accroche : la même forme imprimée quatre
  * fois en surimpression, comme le même contenu en quatre styles. Pur décor
  * (le choix du style vit dans la pilule du bas) : les passages d'encre
- * respirent lentement, chacun à son rythme, et restent immobiles si l'on
- * réduit les animations.
+ * respirent lentement en CSS pur (compositeur GPU, mis en pause pendant le
+ * gel FLIP et coupé si l'on réduit les animations).
  */
 export function StylePress() {
-  const reduceMotion = useReducedMotion();
-
   return (
     <span aria-hidden className="relative block size-[58px] shrink-0">
       {skinMeta.map(({ name }, i) => {
         const ink = INK[name];
+        const style = {
+          "--ix": `${ink.offset.x}px`,
+          "--iy": `${ink.offset.y}px`,
+          "--ix2": `${ink.offset.x * 1.5}px`,
+          "--iy2": `${ink.offset.y * 1.5}px`,
+          "--idur": `${5 + i * 1.3}s`,
+        } as CSSProperties;
         return (
-          <motion.svg
+          <svg
             key={name}
             viewBox="-85 -85 170 170"
             className={cn(
-              "absolute inset-0 size-full mix-blend-multiply",
+              "style-press-ink absolute inset-0 size-full mix-blend-multiply",
               ink.text,
             )}
-            initial={false}
-            animate={
-              reduceMotion
-                ? { x: ink.offset.x, y: ink.offset.y }
-                : {
-                    x: [ink.offset.x, ink.offset.x * 1.5, ink.offset.x],
-                    y: [ink.offset.y, ink.offset.y * 1.5, ink.offset.y],
-                  }
-            }
-            transition={
-              reduceMotion
-                ? { duration: 0 }
-                : {
-                    duration: 5 + i * 1.3,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }
-            }
+            style={style}
           >
             <path d={INK_BLOB} fill="currentColor" />
-          </motion.svg>
+          </svg>
         );
       })}
     </span>

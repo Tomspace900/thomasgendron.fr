@@ -393,8 +393,17 @@ export function SystemLayer({
         aria-modal="true"
         aria-label={dict.system.switcherLabel}
         aria-hidden={!open}
-        style={{ "--tint": tintOf(skin) } as React.CSSProperties}
       >
+        <div className="sys-bg" aria-hidden="true">
+          {skinMeta.map(({ name }) => (
+            <span
+              key={name}
+              className="sys-bgl"
+              data-s={name}
+              style={{ backgroundColor: tintOf(name) }}
+            />
+          ))}
+        </div>
         <div ref={railRef} className="sys-rail" />
       </div>
       <button
