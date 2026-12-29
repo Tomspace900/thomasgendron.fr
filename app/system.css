@@ -600,6 +600,7 @@ html[data-pill-hover] {
     opacity 0.25s,
     visibility 0s 0.25s,
     background-color 0.6s;
+  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -628,6 +629,7 @@ html[data-pill-hover] {
   gap: 14px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
+  touch-action: none;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   padding: 12px 0;
@@ -658,7 +660,9 @@ html[data-pill-hover] {
   transition:
     transform 0.25s,
     opacity 0.25s;
-  touch-action: pan-x;
+  /* Le moteur mène les cartes au doigt dans les deux axes (engine.ts) */
+  touch-action: none;
+  -webkit-touch-callout: none;
 }
 .sys-card:focus-visible {
   outline: none;
@@ -744,7 +748,13 @@ html[data-pill-hover] {
 }
 
 /* Page qui vole (zoom FLIP) ou glisse (époque voisine) */
+/* Une page en vol ne prend jamais le doigt : il doit atteindre sa carte,
+   pour pouvoir la rattraper en plein mouvement. */
+html[data-frozen] #stage {
+  pointer-events: none;
+}
 .sys-flyer {
+  pointer-events: none;
   position: fixed !important;
   left: 0;
   top: 0;
