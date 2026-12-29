@@ -2,13 +2,13 @@
 
 import { locales, type Locale } from "@/content/i18n";
 import { cn } from "@/lib/cn";
-import { useCookieSwitch } from "@/lib/hooks/useCookieSwitch";
+import { useLocaleSwitch } from "@/lib/hooks/useLocaleSwitch";
 
 export function LocaleSwitcher({ current }: { current: Locale }) {
-  const { apply, isPending } = useCookieSwitch();
+  const { apply, isPending } = useLocaleSwitch();
 
   function switchTo(locale: Locale) {
-    if (locale !== current) apply("locale", locale);
+    if (locale !== current) apply(locale);
   }
 
   return (

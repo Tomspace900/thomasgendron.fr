@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isSkin } from "@/components/skins/meta";
-import { PREF_MAX_AGE } from "@/lib/prefCookie";
-import { SKIN_COOKIE } from "@/lib/skin";
+import { defaultSkin, isSkin } from "@/components/skins/meta";
+import { defaultLocale, isLocale } from "@/content/i18n";
+import { LOCALE_COOKIE, PREF_MAX_AGE, SKIN_COOKIE } from "@/lib/prefCookie";
 
 const skinCookie = {
   path: "/",
@@ -12,7 +12,9 @@ const skinCookie = {
 /**
  * `?skin=<nom>` dans l'URL = lien partageable avec un skin forcé :
  * on pose le cookie puis on redirige vers l'URL propre.
- * Sinon, un skin déjà choisi est reposé pour 30 jours à chaque visite :
+ * Sinon, `/` est réécrite vers la page statique de la langue et du skin
+ * des cookies (`app/(site)/v/[locale]/[skin]`), sans changer l'URL.
+ * Un skin déjà choisi est reposé pour 30 jours à chaque visite :
  * il n'expire qu'après un mois sans venir.
  */
 export function proxy(request: NextRequest) {
@@ -24,8 +26,11 @@ export function proxy(request: NextRequest) {
     response.cookies.set(SKIN_COOKIE, skin, skinCookie);
     return response;
   }
-  const response = NextResponse.next();
   const current = request.cookies.get(SKIN_COOKIE)?.value;
+  const locale = request.cookies.get(LOCALE_COOKIE)?.value;
+  const url = request.nextUrl.clone();
+  url.pathname = `/v/${isLocale(locale) ? locale : defaultLocale}/${isSkin(current) ? current : defaultSkin}`;
+  const response = NextResponse.rewrite(url);
   if (isSkin(current)) response.cookies.set(SKIN_COOKIE, current, skinCookie);
   return response;
 }

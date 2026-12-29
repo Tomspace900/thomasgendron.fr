@@ -2,11 +2,11 @@
 
 import { locales, type Locale } from "@/content/i18n";
 import { cn } from "@/lib/cn";
-import { useCookieSwitch } from "@/lib/hooks/useCookieSwitch";
+import { useLocaleSwitch } from "@/lib/hooks/useLocaleSwitch";
 import { W95Button } from "./Win95UI";
 
 export function LocaleSwitcher({ current }: { current: Locale }) {
-  const { apply, isPending } = useCookieSwitch();
+  const { apply, isPending } = useLocaleSwitch();
 
   return (
     <span className={cn("inline-flex gap-0.5", isPending && "opacity-60")}>
@@ -15,7 +15,7 @@ export function LocaleSwitcher({ current }: { current: Locale }) {
           key={locale}
           size="sm"
           active={locale === current}
-          onClick={() => locale !== current && apply("locale", locale)}
+          onClick={() => locale !== current && apply(locale)}
           className="uppercase"
         >
           {locale}

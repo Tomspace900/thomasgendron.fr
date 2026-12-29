@@ -45,10 +45,14 @@ Le design est découplé du contenu : chaque skin implémente le contrat
 `components/skins/types.ts` (`Header` + `Page` + `Chrome`, mêmes props
 partout) avec ses propres composants. Sélection par cookie `skin`
 (défaut `riso`), lien partageable via `?skin=<nom>` (géré par `proxy.ts`).
-Seul le code du skin actif est envoyé au client (server components).
+
+Chaque couple (langue, skin) est une page statique (`app/(site)/v/[locale]/[skin]`)
+servie par le CDN ; `proxy.ts` y réécrit `/` selon les cookies. Seul le code du
+skin actif bloque l'affichage : les trois autres se préchargent en arrière-plan
+(`components/skins/views.tsx`), et changer de skin se fait sans serveur.
 
 Ajouter un skin : créer `components/skins/<nom>/` qui exporte un `SkinDef`,
-puis l'enregistrer dans `components/skins/meta.ts` et `components/skins/index.ts`.
+puis l'enregistrer dans `meta.ts`, `index.ts` et `views.tsx` (`components/skins/`).
 
 ## Éditer le contenu
 
@@ -77,4 +81,4 @@ vercel
 
 - Renseigner `GEMINI_API_KEY` dans les settings du projet Vercel.
 - Activer **Web Analytics** dans le dashboard Vercel (`<Analytics />` est monté
-  uniquement en production dans `app/layout.tsx`).
+  uniquement en production dans le layout du site).

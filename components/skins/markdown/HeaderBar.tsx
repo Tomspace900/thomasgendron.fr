@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { locales, type Dictionary, type Locale } from "@/content/i18n";
 import { cn } from "@/lib/cn";
-import { useCookieSwitch } from "@/lib/hooks/useCookieSwitch";
+import { useLocaleSwitch } from "@/lib/hooks/useLocaleSwitch";
 import { setMarkdownMode, useMarkdownMode } from "./modeStore";
 
 type HeaderBarProps = {
@@ -22,7 +22,7 @@ export function HeaderBar({
   sizeKb,
 }: HeaderBarProps) {
   const mode = useMarkdownMode();
-  const { apply, isPending } = useCookieSwitch();
+  const { apply, isPending } = useLocaleSwitch();
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
@@ -120,7 +120,7 @@ export function HeaderBar({
               <button
                 key={item}
                 type="button"
-                onClick={() => item !== locale && apply("locale", item)}
+                onClick={() => item !== locale && apply(item)}
                 aria-pressed={item === locale}
                 className={cn(
                   "px-1 py-0.5 uppercase transition-colors",
